@@ -96,7 +96,34 @@ it('enforces publication and controller seats, late join, recovery and master ti
     await late.next('identity');
     expect((await late.next('identity')).live).toBe(false);
     const fresh = await connect('master', 'm');
-    expect((await fresh.next('identity')).session).not.toBe(session);
+    const nextSession = (await fresh.next('identity')).session;
+    expect(nextSession).not.toBe(session);
+    const badPanel = await connect('keyboard', 'wrong');
+    expect((await badPanel.next('44')).message).toMatch(/key/);
+    const first = await connect('keyboard', 'c');
+    const second = await connect('keyboard', 'c');
+    await first.next('identity');
+    await second.next('identity');
+    fresh.send('frame', { ...f, session: nextSession, time: performance.now() });
+    await first.next('frame');
+    await second.next('frame');
+    const direction = (seq, x) => ({
+      ...input,
+      session: nextSession,
+      time: performance.now(),
+      seq,
+      axis: [x, 0],
+      press: []
+    });
+    first.send('input', direction(1, 1));
+    expect((await fresh.next('input')).axis).toEqual([1, 0]);
+    second.send('input', direction(1, -1));
+    expect((await fresh.next('input')).axis).toEqual([-1, 0]);
+    first.send('input', direction(2, 0));
+    second.send('input', direction(2, -1));
+    expect((await fresh.next('input')).axis).toEqual([-1, 0]);
+    second.send('input', direction(3, 0));
+    expect((await fresh.next('input')).axis).toEqual([0, 0]);
   } finally {
     for (const ws of clients) ws.close();
     dispose();

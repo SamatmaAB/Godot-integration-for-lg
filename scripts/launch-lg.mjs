@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const count = Number(process.argv[2] ?? 3);
@@ -27,12 +29,15 @@ const server = spawn(process.execPath, ['server/index.js', String(port)], {
   windowsHide: true
 });
 const origin = 'http://localhost:' + port + '/lg/';
+let authority;
+server.once('exit', () => authority?.kill());
 let listening = false;
 server.stdout.on('data', (chunk) => {
   process.stdout.write(chunk);
   listening ||= chunk.includes('LG Starter Kit running');
 });
 const stop = () => {
+  authority?.kill();
   if (!server.killed) server.kill();
 };
 process.on('exit', stop);
@@ -63,17 +68,39 @@ try {
     child.unref();
   }
   if (keyboard) {
+    const profile = mkdtempSync(join(tmpdir(), 'lg-master-'));
+    authority = spawn(
+      chrome,
+      [
+        '--headless',
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--disable-background-timer-throttling',
+        '--disable-renderer-backgrounding',
+        '--disable-backgrounding-occluded-windows',
+        '--window-size=320,240',
+        '--user-data-dir=' + profile,
+        origin + '?role=master&scale=0.5#key=' + master
+      ],
+      { stdio: 'ignore', windowsHide: true }
+    );
+    authority.once('error', (error) => {
+      console.error(error.message);
+      stop();
+    });
+    authority.once('exit', () => {
+      if (!server.killed) console.error('Background Chrome master exited.');
+    });
     for (let i = 0; i < count; i++) {
       open(
-        '?role=display&fit=window&keyboard&screen=' + (i + 1),
+        '?role=display&fit=window&keyboard&play&screen=' + (i + 1) + '#key=' + controller,
         i * width - 7,
         0,
         width + 14,
-        530
+        668
       );
       if (i === 0) await delay(1000);
     }
-    open('?role=master&keyboard#key=' + master, -7, 522, width * count + 14, 150);
   } else {
     open('?role=master#key=' + master, 0, 0, 320, 320);
     await delay(600);
@@ -82,7 +109,11 @@ try {
       open('?role=display&scale=0.25&screen=' + (i + 1), 320 + i * width, 0, width, 640);
     console.log('Controller link (private): ' + origin + 'controller.html#key=' + controller);
   }
-  console.log('Keep the master visible. Press Ctrl+C to stop the server.');
+  console.log(
+    keyboard
+      ? 'Click any display to use the keyboard. Ctrl+C stops the session.'
+      : 'Keep the master visible. Press Ctrl+C to stop the server.'
+  );
 } catch (error) {
   stop();
   throw error;

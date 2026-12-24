@@ -1,4 +1,5 @@
 import { connect } from './transport.js';
+import { map } from './keys.js';
 const status = document.querySelector('aside');
 const link = connect('controller', (message) => {
   status.textContent = message;
@@ -10,16 +11,6 @@ const stick = document.getElementById('stick');
 let pointer = null,
   x = 0,
   y = 0;
-const map = {
-  KeyJ: 'light',
-  KeyK: 'heavy',
-  ShiftLeft: 'block',
-  KeyL: 'sprint',
-  Space: 'dodge',
-  Escape: 'pause',
-  KeyR: 'restart',
-  Enter: 'confirm'
-};
 function send(press = []) {
   const axis = (a, b) => Number(keys.has(a) || keys.has(b));
   link.send(

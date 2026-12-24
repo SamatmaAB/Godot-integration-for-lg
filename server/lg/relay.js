@@ -4,6 +4,8 @@ import { rateLimit, validEvent, validFrame, validInput } from './protocol.js';
 export function attachRelay(io, { masterKey, controllerKey, delay = 85 }) {
   const room = io.of('/lg');
   let master, controller, session, latest, sequence, received;
+  const keyboardPanels = new Set();
+  let keyboardOwner;
   let live = false;
   const identity = () => ({ session, live, delay });
   const notify = () => room.emit('identity', identity());
@@ -20,8 +22,15 @@ export function attachRelay(io, { masterKey, controllerKey, delay = 85 }) {
   room.use((socket, next) => {
     const { role, key } = socket.handshake.auth;
     if (role === 'display') return next();
+    if (role === 'keyboard' && controllerKey && key === controllerKey && !controller) return next();
     if (role === 'master' && masterKey && key === masterKey && !master) return next();
-    if (role === 'controller' && controllerKey && key === controllerKey && !controller)
+    if (
+      role === 'controller' &&
+      controllerKey &&
+      key === controllerKey &&
+      !controller &&
+      !keyboardPanels.size
+    )
       return next();
     next(new Error('Invalid key or seat already occupied'));
   });
@@ -80,30 +89,42 @@ export function attachRelay(io, { masterKey, controllerKey, delay = 85 }) {
       });
     } else {
       socket.emit('identity', identity());
-      if (role === 'display') {
+      const keyboard = role === 'keyboard';
+      if (role === 'display' || keyboard) {
         socket.join('displays');
         if (live && latest) socket.emit('frame', latest);
-      } else {
-        controller = socket;
-        const accept = rateLimit(45);
-        let seq = -1;
-        socket.on('input', (p) => {
-          if (
-            socket !== controller ||
-            !live ||
-            !accept() ||
-            !validInput(p, session, performance.now(), seq)
-          )
-            return;
-          seq = p.seq;
-          master.emit('input', { ...p, seat: 1 });
-        });
-        socket.on('disconnect', () => {
-          if (controller !== socket) return;
-          controller = undefined;
-          master?.emit('release');
-        });
+        if (!keyboard) return;
+        keyboardPanels.add(socket);
       }
+      if (!keyboard) controller = socket;
+      const accept = rateLimit(45);
+      let seq = -1;
+      socket.on('input', (p) => {
+        if (
+          (keyboard ? !keyboardPanels.has(socket) : socket !== controller) ||
+          !live ||
+          !accept() ||
+          !validInput(p, session, performance.now(), seq)
+        )
+          return;
+        seq = p.seq;
+        if (keyboard) {
+          // Ignore a delayed release from the previously focused window.
+          const active = p.press.length || p.held.length || p.axis.some(Boolean);
+          if (!active && socket !== keyboardOwner) return;
+          keyboardOwner = active ? socket : undefined;
+        }
+        master.emit('input', { ...p, seat: 1 });
+      });
+      socket.on('disconnect', () => {
+        if (keyboard) {
+          keyboardPanels.delete(socket);
+          if (keyboardOwner !== socket && keyboardPanels.size) return;
+          keyboardOwner = undefined;
+        } else if (controller !== socket) return;
+        controller = undefined;
+        master?.emit('release');
+      });
     }
   });
   return () => clearInterval(watch);

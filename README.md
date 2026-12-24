@@ -21,7 +21,7 @@ Press **Enter** to start, resume or retry. Move with **WASD** or arrows, sprint 
 
 Set `$env:LG_ONLY='1'` before starting the server for a deployment that runs only the game-independent relay. Leave it unset when running the original demos.
 
-For **five display windows and a keyboard controller**, run `npm.cmd run launch:lg -- 5 --keyboard` with the server stopped. Click the control strip beneath the panels to focus the master, then press Enter. The default window layout targets a 1280 × 672 desktop work area. To retile a live session without restarting the master, give every display the same `&screens=5` override and its own `screen=1` through `screen=5`.
+For **five playable windows and a background master**, run `npm.cmd run launch:lg -- 5 --keyboard` with the server stopped. Click any game panel and press Enter. Keyboard control follows focus. Switching windows releases held keys. A separate headless Chrome process runs the Godot Web master. Keep the launcher running and use Ctrl+C to stop it. The default layout targets a 1280 × 672 work area. To retile a live session without restarting the master, give every display the same `&screens=5` override and its own `screen=1` through `screen=5`.
 
 [Integration and deployment guide](docs/full-godot-web.md) · [Test results and limitations](docs/full-godot-results.md) · [Minimal example](godot/example/orbit.gd) · [Godot addon](godot/addons/liquid_galaxy)
 

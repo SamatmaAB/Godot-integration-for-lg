@@ -41,7 +41,12 @@ async function start() {
             };
       rig = readRigConfig(geometry, params.get('screen'));
     }
-    link = connect(role, status);
+    const keyboard = role === 'display' && params.has('play');
+    link = connect(role, status, keyboard);
+    if (keyboard) {
+      const { panelKeys } = await import('./keys.js');
+      panelKeys(link, canvas);
+    }
   }
   if (fit) fitWindow(canvas, scale);
   else fitPanel(canvas, rig, scale);

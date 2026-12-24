@@ -24,6 +24,9 @@ The [relay](../server/lg/relay.js) has one in-memory session per server. Only th
 | Master | `/lg/?role=master#key=…` | Authoritative game, local keyboard, remote intent and operator camera |
 | Display | `/lg/?role=display&screen=2` | Static environment, camera tile, visual replicas, HUD and timed effects |
 | Controller | `/lg/controller.html#key=…` | Touch joystick, action buttons and keyboard |
+| Keyboard panel | `/lg/?role=display&screen=1&keyboard&play#key=…` | Visual replica with the controller credential and focused keyboard input |
+
+For local keyboard play, `npm run launch:lg -- 5 --keyboard` starts a separate headless Chrome instance rendering the browser master at reduced resolution. Five visible panels share one authorized input seat. Only the focused window sends keyboard heartbeats. Losing focus releases keys, and a late release from the previous window cannot cancel new movement. Regular displays remain read-only. The separate phone controller is unavailable while the keyboard panels hold its seat. The visible operator instructions below apply to the standard launch mode.
 
 [Boot](../godot/boot.gd) selects the Web page's requested scene from a local list. The original `/godot/` and `/crossing/` pages still request their own scenes. All routes share one pinned export. The file name `aquarium` is retained for existing launch scripts.
 

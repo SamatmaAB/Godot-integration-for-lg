@@ -1,7 +1,8 @@
 import { ServerClock, SnapshotBuffer } from '../common/snapshot-timeline.js';
 
-export function connect(role, status) {
-  const keyName = 'lg-' + role;
+export function connect(role, status, keyboard = false) {
+  const seat = role === 'display' && keyboard ? 'keyboard' : role;
+  const keyName = 'lg-' + seat;
   const token = new URLSearchParams(location.hash.slice(1)).get('key');
   if (token) {
     sessionStorage.setItem(keyName, token);
@@ -9,7 +10,7 @@ export function connect(role, status) {
   }
   const socket = window['io']('/lg', {
     autoConnect: false,
-    auth: { role, key: sessionStorage.getItem(keyName) }
+    auth: { role: seat, key: sessionStorage.getItem(keyName) }
   });
   let clock,
     buffer,
