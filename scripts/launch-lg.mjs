@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const count = Number(process.argv[2] ?? 3);
+const keyboard = process.argv.includes('--keyboard');
 const port = Number(process.env.PORT ?? 3000);
 const chrome =
   process.env.CHROME_BIN ||
@@ -43,7 +44,7 @@ try {
     if (listening) break;
     if (i === 59) throw Error('Server startup timeout');
   }
-  const width = Number(process.env.PANEL_WIDTH ?? 320);
+  const width = Number(process.env.PANEL_WIDTH ?? (keyboard ? Math.floor(1280 / count) : 320));
   function open(path, x, y, w, h) {
     const child = spawn(
       chrome,
@@ -61,12 +62,26 @@ try {
     });
     child.unref();
   }
-  open('?role=master#key=' + master, 0, 0, 320, 320);
-  await delay(600);
-  open('controller.html#key=' + controller, 0, 320, 320, 320);
-  for (let i = 0; i < count; i++)
-    open('?role=display&scale=0.25&screen=' + (i + 1), 320 + i * width, 0, width, 640);
-  console.log('Controller link (private): ' + origin + 'controller.html#key=' + controller);
+  if (keyboard) {
+    for (let i = 0; i < count; i++) {
+      open(
+        '?role=display&fit=window&keyboard&screen=' + (i + 1),
+        i * width - 7,
+        0,
+        width + 14,
+        530
+      );
+      if (i === 0) await delay(1000);
+    }
+    open('?role=master&keyboard#key=' + master, -7, 522, width * count + 14, 150);
+  } else {
+    open('?role=master#key=' + master, 0, 0, 320, 320);
+    await delay(600);
+    open('controller.html#key=' + controller, 0, 320, 320, 320);
+    for (let i = 0; i < count; i++)
+      open('?role=display&scale=0.25&screen=' + (i + 1), 320 + i * width, 0, width, 640);
+    console.log('Controller link (private): ' + origin + 'controller.html#key=' + controller);
+  }
   console.log('Keep the master visible. Press Ctrl+C to stop the server.');
 } catch (error) {
   stop();

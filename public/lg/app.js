@@ -30,7 +30,16 @@ async function start() {
     });
     if (role === 'display') {
       const { CONFIG } = await import('../common/config.js');
-      rig = readRigConfig(CONFIG, params.get('screen'));
+      // A local rehearsal may retile a running session without resetting its master.
+      const count = params.get('screens');
+      const geometry =
+        count === null
+          ? CONFIG
+          : {
+              ...CONFIG,
+              WORLD_WIDTH: Number(count) * CONFIG.SCREEN_WIDTH
+            };
+      rig = readRigConfig(geometry, params.get('screen'));
     }
     link = connect(role, status);
   }
@@ -62,6 +71,12 @@ async function start() {
   canvas.addEventListener('webglcontextrestored', () => location.reload());
   const engine = new Engine({ canvas, canvasResizePolicy: 0, executable });
   await engine.startGame();
+  if (role === 'display' && params.has('keyboard')) document.querySelector('nav').hidden = true;
+  if (role === 'display') document.title = 'Stone Pass · ' + rig.screenId + ' / ' + rig.screens;
+  if (role === 'master' && params.has('keyboard')) {
+    const { keyboardDesk } = await import('./keyboard.js');
+    keyboardDesk();
+  }
   if (role === 'standalone') status('');
   canvas.focus();
 }
