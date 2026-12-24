@@ -1,0 +1,127 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #08161e;
+  color: #fff5dc;
+  font: 600 15px system-ui;
+}
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  outline: none;
+}
+nav,
+aside {
+  position: fixed;
+  bottom: 8px;
+  z-index: 1;
+}
+nav {
+  right: 8px;
+  opacity: 0.24;
+}
+nav:hover,
+nav:focus-within {
+  opacity: 1;
+}
+:fullscreen nav {
+  display: none;
+}
+aside {
+  bottom: 54px;
+  background: #091923ef;
+  padding: 12px;
+  border-left: 3px solid #ffce83;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: #18343d;
+  border: 1px solid #537378;
+  border-radius: 8px;
+  padding: 0.45em 0.75em;
+  cursor: pointer;
+}
+button:active,
+button.down {
+  background: #ffc572;
+  color: #0c2027;
+}
+.pad {
+  touch-action: none;
+  user-select: none;
+  background: radial-gradient(ellipse at 10% 20%, #214550, #08151c);
+  grid-template-rows: auto 1fr;
+  padding: 3vmin;
+}
+header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #ffd08a;
+  letter-spacing: 0.14em;
+}
+main {
+  width: min(100%, 960px);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+}
+section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2vmin;
+}
+section button {
+  min-height: 13vmin;
+  min-width: 20vmin;
+}
+#stick {
+  width: 42vmin;
+  height: 42vmin;
+  position: relative;
+  border-radius: 100%;
+  background: #0b222b;
+  border: 2px solid #80c8bc;
+  box-shadow: 0 0 0 9px #79cbbb22;
+}
+#stick b {
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  background: #74cec0;
+  color: #123137;
+  position: absolute;
+  inset: 29%;
+}
+#heavy {
+  background: #e9ac65;
+  color: #191b1e;
+}
+.pad aside {
+  bottom: 2px;
+}
+@media (orientation: portrait) {
+  main {
+    flex-direction: column;
+    gap: 6vh;
+  }
+  section button {
+    width: 40vw;
+  }
+  header {
+    font-size: 11px;
+  }
+  #stick {
+    width: 49vmin;
+    height: 49vmin;
+  }
+}

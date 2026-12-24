@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stone Pass · Controller</title>
+  <link rel="stylesheet" href="./style.css" />
+  <body class="pad">
+    <header>
+      ◆ STONE PASS <button id="confirm">Start / Retry</button><button id="pause">Pause</button
+      ><button id="restart">Restart</button>
+    </header>
+    <main>
+      <div id="stick"><b>Move</b></div>
+      <section>
+        <button id="light">Light · J</button><button id="heavy">Heavy · K</button>
+        <button id="block">Block · Shift</button><button id="dodge">Dodge · Space</button>
+        <button id="sprint">Sprint · L</button>
+      </section>
+    </main>
+    <aside>Connecting…</aside>
+    <script src="/socket.io/socket.io.js"></script>
+    <script type="module" src="./controller.js"></script>
+  </body>
+</html>

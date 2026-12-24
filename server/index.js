@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { attachCrossing } from './crossing/namespace.js';
+import { attachRelay } from './lg/relay.js';
 
 // --- Configuration ---
 const PORT = process.argv[2] || 3000;
@@ -17,9 +18,12 @@ const PUBLIC_PATH = path.join(__dirname, '../public');
 
 // --- Configuration ---
 // Allow 'SCREENS' environment variable to define the rig size (Default: 3)
-const SCREENS = parseInt(process.env.SCREENS) || 3;
-const SCREEN_WIDTH = 1080;
-const SCREEN_HEIGHT = 1920;
+const SCREENS = Number(process.env.SCREENS ?? 3);
+const SCREEN_WIDTH = Number(process.env.SCREEN_WIDTH ?? 1080);
+const SCREEN_HEIGHT = Number(process.env.SCREEN_HEIGHT ?? 1920);
+const delay = Number(process.env.LG_DELAY ?? 85);
+if (![SCREENS, SCREEN_WIDTH, SCREEN_HEIGHT].every(n=>Number.isSafeInteger(n)&&n>0) ||
+    !Number.isFinite(delay) || delay<0 || delay>500) throw Error('Invalid rig dimensions or delay');
 const WORLD_WIDTH = SCREEN_WIDTH * SCREENS;
 const WORLD_HEIGHT = SCREEN_HEIGHT;
 
@@ -35,6 +39,14 @@ const io = new Server(httpServer, {
   cors: { origin: '*' }
 });
 attachCrossing(io);
+const masterKey = process.env.LG_MASTER_KEY || randomUUID();
+const controllerKey = process.env.LG_CONTROLLER_KEY || randomUUID();
+if (masterKey === controllerKey) throw Error('Use separate master and controller keys');
+attachRelay(io, { masterKey, controllerKey, delay });
+if (!process.env.LG_MASTER_KEY)
+  console.log(`Master: http://localhost:${PORT}/lg/?role=master#key=${masterKey}`);
+if (!process.env.LG_CONTROLLER_KEY)
+  console.log(`Controller: http://localhost:${PORT}/lg/controller.html#key=${controllerKey}`);
 
 // serve Dynamic Config to Clients
 // This allows the frontend to automatically adjust to the number of screens
