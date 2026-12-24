@@ -1,6 +1,13 @@
 export const map = {
   KeyJ: 'light',
   KeyK: 'heavy',
+  KeyE: 'heal',
+  KeyF: 'view',
+  KeyQ: 'reverse',
+  KeyZ: 'turn_left',
+  KeyX: 'turn_right',
+  Digit1: 'fury',
+  Digit2: 'grace',
   ShiftLeft: 'block',
   ShiftRight: 'block',
   KeyL: 'sprint',
@@ -29,7 +36,9 @@ export function panelKeys(link, canvas) {
   function send(press = []) {
     const held = [...keys]
       .map((code) => map[code])
-      .filter((id) => ['light', 'heavy', 'block', 'sprint'].includes(id));
+      .filter((id) =>
+        ['light', 'heavy', 'block', 'sprint', 'turn_left', 'turn_right'].includes(id)
+      );
     link.send(
       [
         axis('KeyD', 'ArrowRight') - axis('KeyA', 'ArrowLeft'),

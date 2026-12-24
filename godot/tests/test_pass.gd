@@ -93,5 +93,34 @@ func _run() -> void:
 	check(guard.hp == 74, "shield deflects frontal light strike")
 	guard.take_damage(10, guard.position + Vector3.LEFT, true)
 	check(guard.hp == 64 and guard.state.name == "hurt", "heavy staggers shield")
+	game.input_axis = Vector2.ZERO
+	game.held = ["block"]
+	while game.hitstop > 0:
+		await physics_frame
+	await physics_frame
+	game.hero.take_damage(15,game.hero.position+Vector3.RIGHT,false,guard)
+	check(game.hero.riposte > 0 and guard.state.name == "stagger","perfect guard interrupts attack")
+	game.held = ["light"]
+	while game.hitstop > 0:
+		await physics_frame
+	await physics_frame
+	check(game.hero.state.name == "finish" and game.hero.damage > 50,"riposte spends parry")
+	game.presses.append("restart")
+	var seen := {}
+	for i in 63:
+		await physics_frame
+		seen[game.hero.state.name] = true
+	check(seen.has_all(["light","cross","finish"]),"three attack chain")
+	game.held.clear()
+	game.presses.append("view")
+	game.input_axis = Vector2.UP
+	var start_x: float = game.hero.position.x
+	for i in 40:
+		await physics_frame
+	check(game.first_person and not game.hero.model.visible and game.hands.visible,"first person equipment")
+	check(game.hero.position.x > start_x and game._info().pov,"first person forward moves east")
+	game.presses.append("view")
+	await physics_frame
+	check(not game.first_person and game.hero.model.visible and not game.hands.visible,"return to follow camera")
 	print("Pass integration ", "FAILED" if failed else "passed")
 	quit(1 if failed else 0)

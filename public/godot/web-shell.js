@@ -13,6 +13,10 @@ export function fitPanel(canvas, rig, scale = 1) {
   }
   addEventListener('resize', resize);
   resize();
+  return (factor) => {
+    canvas.width = Math.round(rig.screenWidth * factor);
+    canvas.height = Math.round(rig.screenHeight * factor);
+  };
 }
 
 /** @param {HTMLCanvasElement} canvas */
@@ -26,6 +30,10 @@ export function fitWindow(canvas, scale = 1) {
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
+  return (factor) => {
+    scale = factor;
+    resize();
+  };
 }
 
 export async function loadGodot(executable) {

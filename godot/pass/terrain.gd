@@ -1,6 +1,5 @@
 extends Node3D
 
-const Art := preload("res://crossing/visuals.gd")
 var gates: Array[StaticBody3D] = []
 
 
@@ -11,21 +10,6 @@ static func shape(parent: CollisionObject3D, size: Vector3, at: Vector3) -> void
 	collider.shape = box
 	collider.position = at
 	parent.add_child(collider)
-
-
-static func crate_model(root: Node3D) -> void:
-	var trim := Art.paint("#d7aa6a")
-	Art.box(root, Vector3.ONE * .94, Art.paint("#79472c"), Vector3.ZERO)
-	for side in [-.38, .38]:
-		Art.box(root, Vector3(.99, .10, .99), trim, Vector3(0, side, 0))
-		Art.box(root, Vector3(.09, .98, .98), trim, Vector3(side, 0, 0))
-	Art.box(root, Vector3(.1, 1.12, .98), trim, Vector3.ZERO).rotation.z = .78
-
-
-static func scenery(root: Node3D) -> void:
-	# The low barricade matches the hole in the navigation mesh.
-	Art.box(root, Vector3(1.6, 1.2, 1.6), Art.paint("#625d51"), Vector3(-17, .6, 0))
-	Art.box(root, Vector3(1.7, .18, 1.7), Art.paint("#b39f7e"), Vector3(-17, 1.19, 0))
 
 
 func _ready() -> void:

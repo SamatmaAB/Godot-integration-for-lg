@@ -25,7 +25,8 @@ function send(press = []) {
 function action(id, down) {
   if (!id) return;
   document.getElementById(id).classList.toggle('down', down);
-  if (down && ['block', 'light', 'heavy', 'sprint'].includes(id)) held.add(id);
+  if (down && ['block', 'light', 'heavy', 'sprint', 'turn_left', 'turn_right'].includes(id))
+    held.add(id);
   else held.delete(id);
   send(down ? [id] : []);
 }

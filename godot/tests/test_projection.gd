@@ -41,6 +41,11 @@ func _run() -> void:
 			_check(is_equal_approx(left.x / left.w, -1.0), "projected left edge")
 			_check(is_equal_approx(right.x / right.w, 1.0), "projected right edge")
 			_check(is_equal_approx(top.y / top.w, 1.0), "projected top edge")
+			preload("res://addons/liquid_galaxy/projection.gd").configure(camera,rig,.065)
+			var close := camera.get_camera_projection()
+			var hand_left := close*Vector4(tile.position.x*.3,0,-.3,1)
+			var hand_right := close*Vector4(tile.end.x*.3,0,-.3,1)
+			_check(is_equal_approx(hand_left.x/hand_left.w,-1.) and is_equal_approx(hand_right.x/hand_right.w,1.),"first person panel edges")
 			checked += 1
 
 	RigCamera.apply_pose(camera, 1920.0, {"x": 500.0, "y": -50.0}, 2.5)

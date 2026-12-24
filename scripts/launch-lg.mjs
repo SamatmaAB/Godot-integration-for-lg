@@ -80,7 +80,7 @@ try {
         '--disable-backgrounding-occluded-windows',
         '--window-size=320,240',
         '--user-data-dir=' + profile,
-        origin + '?role=master&scale=0.5#key=' + master
+        origin + '?role=master&background&scale=0.5#key=' + master
       ],
       { stdio: 'ignore', windowsHide: true }
     );

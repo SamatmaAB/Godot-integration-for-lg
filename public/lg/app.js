@@ -48,13 +48,29 @@ async function start() {
       panelKeys(link, canvas);
     }
   }
-  if (fit) fitWindow(canvas, scale);
-  else fitPanel(canvas, rig, scale);
+  const resolutions = fit ? [0.5, 1, 1.5, 2] : [0.25, 0.5, 1];
+  const defaultScale = fit ? Math.min(2, window.devicePixelRatio || 1) : 1;
+  const density = params.has('scale') ? scale : defaultScale;
+  const resize = fit ? fitWindow(canvas, density) : fitPanel(canvas, rig, density);
+  const resolution = document.getElementById('resolution');
+  let current = density;
+  resolution.textContent = Math.round(current * 100) + '%';
+  resolution.onclick = () => {
+    current = resolutions.find((s) => s > current) ?? resolutions[0];
+    resize(current);
+    resolution.textContent = Math.round(current * 100) + '%';
+    canvas.focus();
+  };
   browser.liquidGalaxyMode = params.has('example') ? 'example' : 'pass';
   const debug = params.has('debug');
+  const presets = ['low', 'balanced', 'high'];
+  const preferred = params.get('quality') ?? localStorage.getItem('pass.quality');
+  const quality = document.getElementById('quality');
   browser.lg = {
     role,
+    background: role === 'master' && params.has('background'),
     sound: false,
+    quality: role === 'master' ? 'low' : presets.includes(preferred) ? preferred : 'balanced',
     debug,
     config: () => JSON.stringify({ role, rig, fit, debug }),
     ...link,
@@ -62,6 +78,20 @@ async function start() {
       if (debug) browser.lg.metrics = JSON.parse(data);
     }
   };
+  quality.textContent = browser.lg.quality;
+  quality.onclick = () => {
+    const next = presets[(presets.indexOf(browser.lg.quality) + 1) % presets.length];
+    browser.lg.quality = next;
+    localStorage.setItem('pass.quality', next);
+    quality.textContent = next;
+    canvas.focus();
+  };
+  addEventListener('keydown', (event) => {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.code === 'KeyG') quality.click();
+    if (event.code === 'KeyV') resolution.click();
+    if (event.code === 'KeyM') sound.click();
+  });
   const sound = document.getElementById('sound');
   sound.onclick = () => {
     browser.lg.sound = !browser.lg.sound;
@@ -77,7 +107,9 @@ async function start() {
   const engine = new Engine({ canvas, canvasResizePolicy: 0, executable });
   await engine.startGame();
   if (role === 'display' && params.has('keyboard')) document.querySelector('nav').hidden = true;
-  if (role === 'display') document.title = 'Stone Pass · ' + rig.screenId + ' / ' + rig.screens;
+  if (role === 'display')
+    document.title = 'The Last Crossing · ' + rig.screenId + ' / ' + rig.screens;
+  if (role === 'standalone') document.title = 'The Last Crossing · Stone Pass';
   if (role === 'master' && params.has('keyboard')) {
     const { keyboardDesk } = await import('./keyboard.js');
     keyboardDesk();

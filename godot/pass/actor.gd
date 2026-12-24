@@ -30,9 +30,17 @@ var damage := 0
 var direction := Vector3.RIGHT
 var travel := Vector3.ZERO
 var repath := 0.0
+var talent := ""
+var combo := 0
+var chain_time := 0.0
+var riposte := 0.0
+var attacks := 0
+var knockback := Vector3.ZERO
+var parry_lock := 0.0
+var view_axis := Vector3.ZERO
 
 
-func setup(species: String, start: Vector3) -> void:
+func setup(species: String, start: Vector3, background := false) -> void:
 	kind = species
 	hp = STATS[kind][0]
 	position = start
@@ -40,7 +48,7 @@ func setup(species: String, start: Vector3) -> void:
 	collision_layer = 2
 	collision_mask = 1 | 2 | 8
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = .39
+	capsule.radius = .59 if kind == "captain" else .47
 	capsule.height = 1.8
 	var collider := CollisionShape3D.new()
 	collider.shape = capsule
@@ -71,7 +79,8 @@ func setup(species: String, start: Vector3) -> void:
 		add_child(agent)
 	rotation.y = atan2(direction.x, direction.z)
 	add_child(model)
-	model.build(kind)
+	if not background:
+		model.build(kind)
 	_present(0)
 
 
@@ -80,28 +89,48 @@ func _present(dt: float) -> void:
 	model.maximum = STATS[kind][0]
 	model.blend = move_toward(model.blend, clampf(velocity.length() / 4, 0, 1), dt * 7)
 	model.motion += dt * (1.0 + model.blend * .55)
+	model.duration = state.length
+	model.flash = move_toward(model.flash,0,dt*6)
 	model.animate(state.name, state.age, impact)
 
 
 func step(dt: float, hero, axis: Vector2, keys: Array) -> void:
 	cooldown = maxf(0, cooldown - dt)
+	chain_time = maxf(0,chain_time-dt)
+	riposte = maxf(0,riposte-dt)
+	parry_lock = maxf(0,parry_lock-dt)
 	travel = Vector3.ZERO
 	var locked := state.advance(dt)
 	if hp <= 0:
 		_present(dt)
 		return
+	if kind == "captain" and hp <= 84 and not model.enraged:
+		model.enraged = true
+		state.enter("rage",.86)
+		cue.emit("warning",position)
+		damage = 0
+		cooldown = 0
+		attacks = 0
+		locked = true
 	if locked:
 		if damage > 0 and state.age >= impact:
 			_strike()
 			damage = 0
 		if state.name == "dodge":
 			travel = direction * 12
+		elif state.name == "lunge" and state.age < impact:
+			travel = direction * 2.3
+		elif state.name in ["light","cross","finish","heavy"] and state.age < impact:
+			travel = direction * 1.65
 	elif kind == "player":
 		_control(dt, axis.limit_length(), keys)
 	else:
 		_think(dt, hero)
 	var acceleration := 65.0 if locked else 32.0
 	velocity = velocity.move_toward(travel, dt * acceleration)
+	if knockback.length() > .05:
+		velocity = knockback
+		knockback = knockback.move_toward(Vector3.ZERO,dt*24)
 	velocity.y = -2
 	move_and_slide()
 	velocity.y = 0
@@ -116,9 +145,12 @@ func step(dt: float, hero, axis: Vector2, keys: Array) -> void:
 func _control(dt: float, axis: Vector2, keys: Array) -> void:
 	if axis.length() > .08:
 		direction = Vector3(axis.x, 0, axis.y).normalized()
-	if "dodge" in keys and stamina >= 18:
+	if not view_axis.is_zero_approx() and ("dodge" not in keys or axis.is_zero_approx()):
+		direction = view_axis
+	var dodge_cost := 10 if talent == "grace" else 18
+	if "dodge" in keys and stamina >= dodge_cost:
 		state.enter("dodge", .31)
-		stamina -= 18
+		stamina -= dodge_cost
 		cue.emit("dodge", position)
 	elif "block" in keys and stamina > 1:
 		state.enter("block")
@@ -126,13 +158,17 @@ func _control(dt: float, axis: Vector2, keys: Array) -> void:
 		travel = Vector3(axis.x, 0, axis.y) * 1.65
 	elif "heavy" in keys and stamina >= 23:
 		stamina -= 23
+		combo = 0
 		_attack("heavy", .31, 47, .61)
 	elif "light" in keys and stamina >= 10:
 		stamina -= 10
-		_attack("light", .13, 24, .34)
+		combo = combo%3+1 if chain_time > 0 else 1
+		chain_time = .79
+		_attack(["light","cross","finish"][combo-1],[.13,.16,.23][combo-1],
+			[21,25,42][combo-1],[.32,.36,.48][combo-1])
 	else:
 		var fast := "sprint" in keys and stamina > 1 and axis.length() > .1
-		stamina = clampf(stamina + dt * (-14 if fast else 28), 0, 100)
+		stamina = clampf(stamina + dt * (-14 if fast else (42 if talent == "grace" else 28)), 0, 100)
 		travel = Vector3(axis.x, 0, axis.y) * (8.6 if fast else 5.4)
 		state.enter("run" if travel.length() > .1 else "idle")
 
@@ -162,17 +198,29 @@ func _think(dt: float, hero) -> void:
 	elif distance < float(stats[2]) and _clear(goal):
 		direction = delta.normalized()
 		if cooldown <= 0:
-			var quick := kind == "captain" and hp < 80
-			_attack("lunge" if quick else "sweep", .46 if quick else stats[3], stats[4], 1.17)
-			cooldown = 1.9 if quick else 2.25
+			if model.enraged:
+				if attacks%2 == 0:
+					_attack("cyclone",.63,29,1.21)
+				else:
+					_attack("lunge",.36,20,.81)
+				cooldown = 1.55
+			else:
+				_attack("lunge" if kind == "scout" else "sweep",stats[3],stats[4],1.17)
+				cooldown = 2.25
+			attacks += 1
 		elif kind == "shield":
 			state.enter("block")
 		else:
 			state.enter("retreat")
-			travel = -direction * 1.8
+			travel = -direction * 1.8 + Vector3(0,0,1 if attacks%2 == 0 else -1)
 		return
 	else:
 		state.enter("pursuit")
+		# Approach the unguarded lane, then close for a committed thrust.
+		if kind == "scout" and distance > 3.4:
+			goal.z = clampf(hero.position.z+(1.75 if attacks%2 == 0 else -1.75),-2.4,2.4)
+		if kind == "shield" and distance > 4:
+			goal.z = clampf(hero.position.z-1.15,-2.4,2.4)
 	repath -= dt
 	if NavigationServer3D.map_get_iteration_id(agent.get_navigation_map()) == 0:
 		return
@@ -187,6 +235,23 @@ func _think(dt: float, hero) -> void:
 
 
 func _attack(action: String, windup: float, force: int, duration: float) -> void:
+	if kind == "player":
+		var nearest := 3.15
+		for candidate in get_parent().get_children():
+			if candidate is CharacterBody3D and candidate != self and candidate.hp > 0:
+				var offset: Vector3 = candidate.position-position
+				offset.y = 0
+				if not view_axis.is_zero_approx() and view_axis.dot(offset.normalized()) < .32:
+					continue
+				if offset.length() < nearest and _clear(candidate.position):
+					direction = offset.normalized()
+					nearest = offset.length()
+		if riposte > 0:
+			force += 35
+			riposte = 0
+			action = "finish"
+		if talent == "fury":
+			force = roundi(force*1.3)
 	state.enter(action, duration)
 	impact = windup
 	damage = force
@@ -194,13 +259,18 @@ func _attack(action: String, windup: float, force: int, duration: float) -> void
 
 
 func _strike() -> void:
+	if state.name == "cyclone":
+		for actor in get_parent().get_children():
+			if actor is CharacterBody3D and actor.kind == "player" and position.distance_to(actor.position) <= 2.8:
+				actor.take_damage(damage,position,false,self)
+		return
 	for zone in hit.get_overlapping_areas():
 		var other = zone.get_parent()
 		if other == self or (kind == "player") == (other.kind == "player"):
 			continue
 		var reach := 3.05 if state.name == "heavy" else float(STATS[kind][2]) + .28
 		if position.distance_to(other.position) <= reach and _clear(other.position):
-			other.take_damage(damage, position, state.name == "heavy")
+			other.take_damage(damage, position, state.name in ["heavy","finish"],self)
 	if kind == "player":
 		for body in hit.get_overlapping_bodies():
 			if body is RigidBody3D:
@@ -210,22 +280,32 @@ func _strike() -> void:
 					body.queue_free()
 
 
-func take_damage(amount: int, source: Vector3, heavy: bool) -> void:
-	if hp <= 0 or state.name == "dodge":
+func take_damage(amount: int, source: Vector3, heavy: bool, attacker = null) -> void:
+	if hp <= 0 or state.name in ["dodge","rage"]:
 		return
 	alerted = true
 	var frontal := direction.dot(position.direction_to(source)) > .15
 	var shielding := kind == "shield" and state.name in ["pursuit", "block", "idle"]
 	if frontal and ((state.name == "block" and stamina >= 9) or shielding) and not heavy:
 		stamina -= 9
-		cue.emit("parry", position)
+		if kind == "player" and state.age < .18 and parry_lock <= 0 and attacker:
+			attacker.state.enter("stagger",.82)
+			attacker.damage = 0
+			attacker.model.flash = .72
+			riposte = 1.15
+			parry_lock = .6
+			cue.emit("parry",position)
+		else:
+			cue.emit("guard",position)
 		return
 	hp = maxi(0, hp - amount)
+	model.flash = .86
 	cue.emit("fall" if hp == 0 else "hit", position)
 	if hp == 0:
 		state.enter("dead")
 		collision_layer = 0
 		collision_mask = 0
-	elif kind != "captain" or state.name not in ["sweep", "lunge"]:
+	elif kind != "captain" or state.name not in ["sweep","lunge","cyclone"]:
 		state.enter("hurt", .31 if heavy else .19)
+		knockback = source.direction_to(position)*(3.7 if heavy else 1.65)
 		damage = 0

@@ -4,6 +4,10 @@
 
 ## Play Stone Pass
 
+[Phase 3 controls and art pipeline](docs/phase-3.md) · [Asset credits and licenses](docs/phase-3-assets.md) · [Browser captures and benchmarks](docs/phase-3-results.md)
+
+Press **F** during play to switch all panels to first person. Use **W/S** to advance or retreat, **A/D** to strafe, **Z/X** to turn and **Q** to face the opposite way. Press **F** again to return to the follow camera. **G** changes graphics quality, **V** changes resolution, and **M** toggles audio on the focused screen.
+
 Use Node 22.15+ and Godot 4.7.2 stable with the matching Web release template on the **build machine**. Point `GODOT_BIN` at the editor executable if it isn't on PATH. No Godot install is needed on the panels.
 
 ~~~powershell

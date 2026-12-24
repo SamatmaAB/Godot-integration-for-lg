@@ -23,8 +23,8 @@ func _run() -> void:
 	display.scenes = game.lg.scenes
 	display.register_prefab("crate", game._crate)
 	for kind in game.Actor.STATS:
-		display.register_prefab(kind, game._knight.bind(kind), ["health","maximum","motion","blend"],
-			["motion","blend"], "Animation")
+		display.register_prefab(kind, game._knight.bind(kind), game.Actor.Knight.FIELDS,
+			["motion","blend","flash"], "Animation")
 	var view := Camera3D.new()
 	var container := Node3D.new()
 	root.add_child(container)
@@ -45,7 +45,19 @@ func _run() -> void:
 	check(is_equal_approx(view.position.x, game.get_node("Camera").position.x + 1), "camera")
 	var knight = display.replicas.player
 	check(is_equal_approx(knight.position.x, game.hero.position.x + 2), "translation")
-	check(is_equal_approx(knight.player.current_animation_position,.25), "animation time")
+	check(is_equal_approx(knight.cursor,.25) and knight.tree.active, "animation time")
+	check(knight.player.has_animation("1H_Melee_Attack_Chop"), "skeletal attack library")
+	var bones: Skeleton3D = knight.find_children("*","Skeleton3D",true,false)[0]
+	var hand := bones.find_bone("hand.r")
+	var rest := bones.get_bone_global_pose(hand)
+	knight.impact = .31
+	knight.duration = .61
+	knight.seek_motion("heavy",.31)
+	var contact := bones.get_bone_global_pose(hand)
+	check(not rest.is_equal_approx(contact) and knight.trail.visible,"bone pose and blade trail change at impact")
+	knight.seek_motion("heavy",.07)
+	knight.seek_motion("heavy",.31)
+	check(bones.get_bone_global_pose(hand).is_equal_approx(contact),"repeatable pose after seek")
 	check(display.replicas.crate_8.has_meta("angular"), "body motion")
 	check(container.find_children("*","CollisionObject3D", true, false).is_empty(), "no physics")
 	b.entities.clear()

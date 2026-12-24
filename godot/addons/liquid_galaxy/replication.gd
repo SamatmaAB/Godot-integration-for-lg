@@ -38,7 +38,11 @@ static func capture(id: String, entry: Dictionary) -> Dictionary:
 	elif body is CharacterBody3D:
 		result.linear = vector(body.velocity)
 	var animator: AnimationPlayer = entry.animator
-	if animator and not animator.assigned_animation.is_empty():
+	if node.has_method("animation_sample"):
+		var sample: Dictionary = node.animation_sample()
+		result.clip = sample.clip
+		result.cursor = sample.cursor
+	elif animator and not animator.assigned_animation.is_empty():
 		result.clip = str(animator.assigned_animation)
 		result.cursor = animator.current_animation_position
 	return result
@@ -59,14 +63,17 @@ static func apply(node: Node3D, schema: Dictionary, a: Dictionary, b: Dictionary
 			var v: Array = a[key]
 			node.set_meta(key, Vector3(v[0], v[1], v[2]))
 	if a.has("clip") and not schema.animation_path.is_empty():
+		var time: float = a.cursor
+		if a.clip == b.get("clip") and b.cursor >= time:
+			time = lerpf(time, b.cursor, weight)
+		if node.has_method("seek_motion"):
+			node.seek_motion(a.clip, time)
+			return
 		var player: AnimationPlayer = node.get_node(schema.animation_path)
 		if player.has_animation(a.clip):
 			player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 			if player.assigned_animation != a.clip:
 				player.play(a.clip)
-			var time: float = a.cursor
-			if a.clip == b.get("clip") and b.cursor >= time:
-				time = lerpf(time, b.cursor, weight)
 			player.seek(time, true)
 	if node.has_method("refresh"):
 		node.refresh()

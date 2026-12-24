@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://pass/game.gd" id="1"]
 [ext_resource type="Script" path="res://pass/hud.gd" id="2"]
+[ext_resource type="Script" path="res://pass/art/fortress.gd" id="3"]
+[ext_resource type="AudioStream" path="res://pass/assets/mountain.ogg" id="4"]
+[ext_resource type="AudioStream" path="res://pass/assets/wind.ogg" id="5"]
+[ext_resource type="AudioStream" path="res://pass/assets/steel.ogg" id="6"]
 
 [node name="StonePass" type="Node3D"]
 script = ExtResource("1")
@@ -11,6 +15,20 @@ current = true
 fov = 75.0
 
 [node name="Fortress" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Score" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4")
+volume_db = -17.0
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5")
+volume_db = -13.0
+
+[node name="Steel" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("6")
+volume_db = -7.0
+max_polyphony = 4
 
 [node name="Sound" type="AudioStreamPlayer" parent="."]
 volume_db = -11.0

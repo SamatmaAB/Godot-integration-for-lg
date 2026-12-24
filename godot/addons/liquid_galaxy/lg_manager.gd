@@ -19,6 +19,7 @@ var bridge: JavaScriptObject
 var camera: Camera3D
 var replicas := {}
 var _fit := false
+var clip_near := RigProjection.NEAR
 var _sources := {}
 var _schemas := {}
 var _events := []
@@ -57,7 +58,17 @@ func _resize() -> void:
 		rig.screenHeight = size.y
 		rig.worldWidth = size.x * rig.screens
 		rig.worldHeight = size.y
-	RigProjection.configure(camera, rig)
+	RigProjection.configure(camera, rig, clip_near)
+
+
+func set_clip_near(distance: float) -> void:
+	if clip_near == distance:
+		return
+	clip_near = distance
+	if role == "display":
+		_resize()
+	else:
+		camera.near = distance
 
 
 func register_prefab(id: String, factory: Callable, fields := [], continuous := [], animation_path := "") -> void:

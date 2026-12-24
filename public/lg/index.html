@@ -7,7 +7,12 @@
   <body>
     <canvas id="game" tabindex="0" aria-label="Stone Pass"></canvas>
     <aside role="status">Loading the pass…</aside>
-    <nav><button id="sound">Sound off</button> <button id="full">Fullscreen</button></nav>
+    <nav>
+      <button id="quality" aria-label="Cycle graphics quality">Balanced</button>
+      <button id="resolution" aria-label="Cycle render resolution">100%</button>
+      <button id="sound">Sound off</button>
+      <button id="full">Fullscreen</button>
+    </nav>
     <script type="module" src="./app.js"></script>
   </body>
 </html>

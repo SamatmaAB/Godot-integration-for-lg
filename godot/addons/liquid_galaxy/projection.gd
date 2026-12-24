@@ -14,10 +14,12 @@ static func tile_bounds(rig: Dictionary) -> Rect2:
 	return Rect2(left, -top, float(rig.screenWidth) * pixel_size, float(rig.screenHeight) * pixel_size)
 
 
-static func configure(camera: Camera3D, rig: Dictionary) -> void:
+static func configure(camera: Camera3D, rig: Dictionary, clip_near := NEAR) -> void:
 	var tile := tile_bounds(rig)
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
-	camera.set_frustum(tile.size.y, tile.get_center(), NEAR, FAR)
+	# Keep every off-axis ray fixed as the near plane moves for close equipment.
+	var factor := clip_near / NEAR
+	camera.set_frustum(tile.size.y*factor, tile.get_center()*factor, clip_near, FAR)
 
 
 static func apply_pose(camera: Camera3D, world_height: float, pose: Dictionary, zoom: float) -> void:

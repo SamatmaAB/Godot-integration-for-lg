@@ -24,8 +24,18 @@ aside {
   z-index: 1;
 }
 nav {
+  display: flex;
+  gap: 4px;
+  font-size: clamp(10px, 3vw, 13px);
   right: 8px;
-  opacity: 0.24;
+  opacity: 0.45;
+  text-transform: capitalize;
+}
+nav button {
+  text-transform: inherit;
+}
+nav[hidden] {
+  display: none;
 }
 nav:hover,
 nav:focus-within {
@@ -81,7 +91,7 @@ section {
   gap: 2vmin;
 }
 section button {
-  min-height: 13vmin;
+  min-height: min(10vmin, 11vh);
   min-width: 20vmin;
 }
 #stick {

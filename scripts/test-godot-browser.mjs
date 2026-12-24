@@ -125,7 +125,9 @@ async function openPage(browser, endpoint, path, frozen = false, preload = '') {
     await tool.send('Runtime.enable');
     await tool.send('Log.enable');
     await tool.send('Page.enable');
-    await tool.send('Emulation.setDeviceMetricsOverride', metrics(270, 480));
+    const scale =
+      screen && path.startsWith('/lg/') ? Number(process.env.GODOT_TEST_SCALE || 0.25) : 0.25;
+    await tool.send('Emulation.setDeviceMetricsOverride', metrics(1080 * scale, 1920 * scale));
     if (preload) await tool.send('Page.addScriptToEvaluateOnNewDocument', { source: preload });
     if (!frozen && path.startsWith('/godot/')) {
       await tool.send('Page.addScriptToEvaluateOnNewDocument', {
@@ -474,6 +476,47 @@ try {
           testLG({ keys, open, screens, browser, output, until, delay })
         );
       }
+    } else if (mode === 'pass-hd') {
+      await runRig(1, async () => {
+        const p = await open('/lg/?debug&quality=high');
+        try {
+          await p.send('Emulation.setDeviceMetricsOverride', metrics(1920, 1080));
+          await until(() => p.eval("window.lg?.metrics?.phase==='menu'"), 'HD menu');
+          const size = () => p.eval('[game.width,game.height]');
+          assert.deepEqual(await size(), [1920, 1080]);
+          await p.eval("document.querySelector('#resolution').click()");
+          await until(async () => (await size()).join() === '2880,1620', 'supersampled canvas');
+          for (let i = 0; i < 3; i++) await p.eval("document.querySelector('#resolution').click()");
+          await until(async () => (await size()).join() === '1920,1080', 'native canvas');
+          const key = (code, down) =>
+            p.send('Input.dispatchKeyEvent', {
+              type: down ? 'keyDown' : 'keyUp',
+              key: code === 'Enter' ? 'Enter' : code.slice(-1).toLowerCase(),
+              code,
+              windowsVirtualKeyCode: code === 'Enter' ? 13 : code.charCodeAt(code.length - 1)
+            });
+          const shot = async (name) => {
+            const { data } = await p.send('Page.captureScreenshot', { format: 'png' });
+            await writeFile(join(output, 'hd-' + name + '.png'), Buffer.from(data, 'base64'));
+          };
+          await shot('menu');
+          await key('Enter', true);
+          await key('Enter', false);
+          await until(() => p.eval("window.lg.metrics.phase==='play'"), 'HD play');
+          await key('KeyD', true);
+          await until(() => p.eval('window.lg.metrics.x > -21.8'), 'approach');
+          await key('KeyD', false);
+          await delay(700);
+          await shot('courtyard');
+          await key('KeyJ', true);
+          await delay(1850);
+          await shot('chain');
+          await key('KeyJ', false);
+          console.log('HD sample', await size(), await p.eval('window.lg.metrics'));
+        } finally {
+          await p.close();
+        }
+      });
     } else if (mode === 'crossing-resize') {
       await runRig(3, () => testCrossingResize({ open, until }));
     } else if (mode === 'crossing-controller') {

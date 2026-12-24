@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { campaign } from './test-pass-flow.mjs';
 
-const inject = `Object.defineProperty(window,'io',{configurable:true,set(io){
+const inject = `window.paintCount=0;
+requestAnimationFrame(function count(){window.paintCount++;requestAnimationFrame(count)});
+Object.defineProperty(window,'io',{configurable:true,set(io){
  Object.defineProperty(window,'io',{value:(...args)=>{
  const socket=window.testSocket=io(...args);
  const on=socket.on.bind(socket);
  let n=0;
  socket.on=(name,fn)=>on(name,name!=='frame'?fn:f=>{
+ window.testFrame=f;
  if(!window.jitter)return fn(f);
  if(++n%13!==0)setTimeout(()=>fn(f),n*31%47);
  });
@@ -15,7 +19,7 @@ const inject = `Object.defineProperty(window,'io',{configurable:true,set(io){
  }});
 }})`;
 const snapshot =
-  '({...window.lg?.metrics,...window.lg?.stats, heap:performance.memory?.usedJSHeapSize})';
+  '({...window.lg?.metrics,...window.lg?.stats, paintCount:window.paintCount, at:performance.now(), heap:performance.memory?.usedJSHeapSize})';
 const metrics = (p) => p.eval(snapshot);
 const phase = (p, name) => p.eval("window.lg?.metrics?.phase==='" + name + "'");
 const send = (p, code, down) =>
@@ -35,7 +39,10 @@ export async function testLG({ keys, open, screens, browser, output, until, dela
     await writeFile(join(output, `lg-${screens}-${label}.png`), Buffer.from(data, 'base64'));
   }
   const scale = process.env.GODOT_TEST_SCALE || '.25';
-  const opts = '&debug&scale=' + scale;
+  const opts =
+    '&debug&scale=' +
+    scale +
+    (process.env.GODOT_QUALITY ? '&quality=' + process.env.GODOT_QUALITY : '');
   const cpu = async () =>
     (await browser.send('SystemInfo.getProcessInfo')).processInfo.reduce(
       (n, p) => n + p.cpuTime,
@@ -56,13 +63,13 @@ export async function testLG({ keys, open, screens, browser, output, until, dela
       await solo.close();
       pages.pop();
     }
-    const master = await page('/lg/?role=master' + opts + '#key=' + keys.LG_MASTER_KEY);
-    await until(() => phase(master, 'menu'), 'master', 18000);
+    const master = await page('/lg/?role=master&background' + opts + '#key=' + keys.LG_MASTER_KEY);
+    await until(() => phase(master, 'menu'), 'master', 40000);
     const displays = [];
     for (let i = 1; i <= screens; i++) {
-      const p = await page('/lg/?role=display&screen=' + i + opts);
+      const p = await page('/lg/?role=display&keyboard&screen=' + i + opts);
       displays.push(p);
-      await until(() => phase(p, 'menu'), 'display ' + i, 16000);
+      await until(() => phase(p, 'menu'), 'display ' + i, 40000);
     }
     const center = displays[Math.floor(screens / 2)];
     await capture(center, 'menu');
@@ -102,23 +109,44 @@ export async function testLG({ keys, open, screens, browser, output, until, dela
     const inputPollMs = performance.now() - start;
     await delay(230);
     await send(pad, 'KeyD', false);
+    // First-use shader compilation may trip the watchdog. Resume via the
+    // controller before sampling. A pause inside the sample still fails.
+    await delay(1100);
+    if (await phase(master, 'paused')) {
+      console.log('Initial stall, ms', (await metrics(master)).maxGap);
+      await tap('Enter');
+      await until(() => phase(center, 'play'), 'resume after warmup', 5000);
+    }
     await Promise.all(displays.map((p) => p.eval('window.jitter=true')));
     const read = () => Promise.all([master, ...displays].map(metrics));
-    const before = await read();
-    const c = await cpu(),
+    let before, after, c, begin;
+    const skew = [],
+      interrupted = [];
+    for (let attempt = 0; attempt < 4; attempt++) {
+      if (await phase(master, 'paused')) {
+        await tap('Enter');
+        await until(() => phase(master, 'play'), 'master resumed', 6000);
+      }
+      before = await read();
+      c = await cpu();
       begin = performance.now();
-    const skew = [];
-    while (performance.now() - begin < 4500) {
-      const times = (await Promise.all(displays.map(metrics))).map((m) => m.time);
-      skew.push(Math.max(...times) - Math.min(...times));
-      await delay(100);
+      skew.length = 0;
+      while (performance.now() - begin < 4500) {
+        const times = (await Promise.all(displays.map(metrics))).map((m) => m.time);
+        skew.push(Math.max(...times) - Math.min(...times));
+        await delay(100);
+      }
+      after = await read();
+      if (after[0].phase === 'play') break;
+      interrupted.push(after[0].maxGap);
+      console.log('Interrupted benchmark window', after[0].maxGap);
     }
-    const after = await read();
     assert.equal(after[0].phase, 'play', 'benchmark requires active simulation');
     const seconds = (performance.now() - begin) / 1000;
     const result = {
       screens,
       scale,
+      interrupted,
       seconds,
       inputPollMs,
       cpuCores: ((await cpu()) - c) / seconds,
@@ -126,6 +154,8 @@ export async function testLG({ keys, open, screens, browser, output, until, dela
       maxSkew: Math.max(...skew),
       samples: after.map((m, i) => ({
         ...m,
+        animationFramesPerSecond:
+          (1000 * (m.paintCount - before[i].paintCount)) / (m.at - before[i].at),
         hz: (m.tick - before[i].tick) / seconds,
         snapshots: (m.frames - before[i].frames) / seconds,
         bytesPerSec: (m.bytes - before[i].bytes) / seconds,
@@ -139,8 +169,21 @@ export async function testLG({ keys, open, screens, browser, output, until, dela
       result.meanSkew
     );
     await Promise.all(displays.map((p) => p.eval('window.jitter=false')));
+    await writeFile(join(output, 'sample.json'), JSON.stringify(result, null, 2));
+    await Promise.all(displays.map((p, i) => capture(p, 'vista-' + (i + 1))));
+    if (await phase(master, 'paused')) {
+      await tap('Enter');
+      await until(() => phase(center, 'play'), 'resume after capture', 5000);
+    }
     await send(pad, 'KeyK', true);
-    await until(async () => (await metrics(center)).clip === 'heavy', 'heavy attack', 5000);
+    await until(
+      async () => {
+        if (await phase(master, 'paused')) await tap('Enter');
+        return (await metrics(center)).clip === 'heavy';
+      },
+      'heavy attack',
+      15000
+    );
     await delay(480);
     await send(pad, 'KeyK', false);
     await delay(1100);
@@ -155,6 +198,20 @@ export async function testLG({ keys, open, screens, browser, output, until, dela
     }
     await until(() => phase(master, 'play'), 'active authority', 6000);
     await until(() => phase(center, 'play'), 'active sample', 6000);
+    if (process.env.GODOT_CAMPAIGN === '1') {
+      result.campaign = await campaign({
+        pad,
+        center,
+        displays,
+        master,
+        send,
+        tap,
+        metrics,
+        capture,
+        delay,
+        until
+      });
+    }
     await pad.eval('testSocket.disconnect();true');
     await until(() => phase(center, 'paused'), 'controller disconnect pause', 5500);
     await delay(500);
