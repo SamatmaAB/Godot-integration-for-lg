@@ -41,13 +41,7 @@ func _ready() -> void:
 	_map = Art.new().build($Fortress)
 	_sparks = Batch.new($Effects, BoxMesh.new(), Art.paint("#ffd297", true),
 		AABB(Vector3(-40, -4, -12), Vector3(80, 12, 24)))
-	_sounds = {
-		"light": Art.tone(330, 96, .15, .45), "heavy": Art.tone(230, 63, .25, .57),
-		"dodge": Art.tone(220, 82, .20, .65), "warning": Art.tone(120, 111, .20, .04),
-		"parry": Art.tone(720, 530, .29, .08), "hit": Art.tone(170, 80, .15, .46),
-		"fall": Art.tone(149, 39, .37, .37), "hurt": Art.tone(103, 55, .25, .48),
-		"shrine": Art.tone(433, 634, .85, .01)
-	}
+	_sounds = sound_bank()
 	_wind.stream = Art.wind()
 	set_process(true)
 
@@ -158,3 +152,13 @@ func _projection() -> String:
 			var p := _camera.unproject_position(model.global_position + Vector3.UP) / size
 			points[id] = [p.x, p.y]
 	return JSON.stringify(points)
+
+
+static func sound_bank() -> Dictionary:
+	return {
+		"light": Art.tone(330, 96, .15, .45), "heavy": Art.tone(230, 63, .25, .57),
+		"dodge": Art.tone(220, 82, .20, .65), "warning": Art.tone(120, 111, .20, .04),
+		"parry": Art.tone(720, 530, .29, .08), "hit": Art.tone(170, 80, .15, .46),
+		"fall": Art.tone(149, 39, .37, .37), "hurt": Art.tone(103, 55, .25, .48),
+		"shrine": Art.tone(433, 634, .85, .01)
+	}

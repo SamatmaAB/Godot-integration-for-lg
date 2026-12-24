@@ -18,6 +18,7 @@ async function start() {
   fitPanel(canvas, rig);
 
   const browser = /** @type {any} */ (window);
+  browser.liquidGalaxyMode = 'aquarium';
   const executable = './build/aquarium';
   const Engine = await loadGodot(executable);
 
