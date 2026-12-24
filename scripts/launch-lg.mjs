@@ -1,0 +1,74 @@
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const count = Number(process.argv[2] ?? 3);
+const port = Number(process.env.PORT ?? 3000);
+const chrome =
+  process.env.CHROME_BIN ||
+  (process.platform === 'win32'
+    ? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+    : 'chromium');
+if (!existsSync('public/godot/build/aquarium.wasm')) throw Error('Run npm run build:godot first');
+if (!Number.isInteger(count) || count < 1 || count > 12) throw Error('Choose 1 to 12 screens');
+const master = randomUUID(),
+  controller = randomUUID();
+const server = spawn(process.execPath, ['server/index.js', String(port)], {
+  env: {
+    ...process.env,
+    LG_ONLY: '1',
+    SCREENS: String(count),
+    LG_MASTER_KEY: master,
+    LG_CONTROLLER_KEY: controller
+  },
+  stdio: ['ignore', 'pipe', 'inherit'],
+  windowsHide: true
+});
+const origin = 'http://localhost:' + port + '/lg/';
+let listening = false;
+server.stdout.on('data', (chunk) => {
+  process.stdout.write(chunk);
+  listening ||= chunk.includes('LG Starter Kit running');
+});
+const stop = () => {
+  if (!server.killed) server.kill();
+};
+process.on('exit', stop);
+process.on('SIGINT', () => process.exit());
+try {
+  for (let i = 0; i < 60; i++) {
+    await delay(150);
+    if (server.exitCode !== null) throw Error('Server failed to start');
+    if (listening) break;
+    if (i === 59) throw Error('Server startup timeout');
+  }
+  const width = Number(process.env.PANEL_WIDTH ?? 320);
+  function open(path, x, y, w, h) {
+    const child = spawn(
+      chrome,
+      [
+        '--new-window',
+        '--window-position=' + x + ',' + y,
+        '--window-size=' + w + ',' + h,
+        '--app=' + origin + path
+      ],
+      { detached: true, stdio: 'ignore' }
+    );
+    child.on('error', (error) => {
+      console.error('Set CHROME_BIN', error.message);
+      stop();
+    });
+    child.unref();
+  }
+  open('?role=master#key=' + master, 0, 0, 320, 320);
+  await delay(600);
+  open('controller.html#key=' + controller, 0, 320, 320, 320);
+  for (let i = 0; i < count; i++)
+    open('?role=display&scale=0.25&screen=' + (i + 1), 320 + i * width, 0, width, 640);
+  console.log('Controller link (private): ' + origin + 'controller.html#key=' + controller);
+  console.log('Keep the master visible. Press Ctrl+C to stop the server.');
+} catch (error) {
+  stop();
+  throw error;
+}

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { testLG } from './test-lg.mjs';
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -76,7 +78,7 @@ const profile = await mkdtemp(join(output, 'chrome-'));
 const chrome = launch(
   process.env.CHROME_BIN || 'chromium',
   [
-    '--headless',
+    ...(process.env.GODOT_TEST_VISIBLE === '1' ? [] : ['--headless']),
     '--enable-unsafe-swiftshader',
     ...(process.env.GODOT_TEST_GPU === 'hardware' ? [] : ['--use-angle=swiftshader']),
     '--no-first-run',
@@ -92,8 +94,14 @@ const chrome = launch(
 const metrics = (width, height) => ({ width, height, deviceScaleFactor: 1, mobile: false });
 
 async function openPage(browser, endpoint, path, frozen = false, preload = '') {
+  const screen = Number(new URL(path, origin).searchParams.get('screen'));
+  const controller = path.includes('controller.html');
+  const bounds = screen
+    ? { left: 320 * screen, top: 0, width: 320, height: 640 }
+    : { left: 0, top: controller ? 320 : 0, width: 320, height: 320 };
   const { targetId } = await browser.send('Target.createTarget', {
     url: 'about:blank',
+    ...(process.env.GODOT_TEST_VISIBLE === '1' ? bounds : {}),
     newWindow: true
   });
   try {
@@ -161,7 +169,9 @@ async function openPage(browser, endpoint, path, frozen = false, preload = '') {
     }
     await tool.send('Page.navigate', { url: origin + path });
     await tool.send('Page.bringToFront');
+    const { windowId } = await browser.send('Browser.getWindowForTarget', { targetId });
     return {
+      windowId,
       send: tool.send,
       async eval(expression) {
         const response = await tool.send('Runtime.evaluate', {
@@ -188,9 +198,10 @@ async function openPage(browser, endpoint, path, frozen = false, preload = '') {
 }
 
 async function runRig(screens, run) {
-  assert([1, 3, 5].includes(screens));
+  assert([1, 3, 5, 7].includes(screens));
+  const keys = { LG_MASTER_KEY: randomUUID(), LG_CONTROLLER_KEY: randomUUID() };
   const server = launch(process.execPath, ['server/index.js', String(port)], {
-    env: { ...process.env, SCREENS: String(screens) },
+    env: { ...process.env, ...keys, SCREENS: String(screens) },
     stdio: ['ignore', 'pipe', 'inherit']
   });
   let started = false;
@@ -201,7 +212,7 @@ async function runRig(screens, run) {
     await until(() => started, 'Express', 30000);
     const wasm = await fetch(origin + '/godot/build/aquarium.wasm', { method: 'HEAD' });
     assert.equal(wasm.headers.get('content-type'), 'application/wasm');
-    await run();
+    await run(keys);
   } finally {
     await stop(server);
   }
@@ -453,7 +464,17 @@ try {
   const open = (path, frozen, preload) => openPage(browser, endpoint, path, frozen, preload);
   const mode = process.argv[2];
   try {
-    if (mode === 'crossing-resize') {
+    if (mode === 'lg') {
+      const { gpu } = await browser.send('SystemInfo.getInfo');
+      console.log(gpu.auxAttributes.glRenderer);
+      for (const run of (process.argv[3] ?? '1').split(',')) {
+        const [screens, buffer] = run.split('@').map(Number);
+        if (Number.isFinite(buffer)) process.env.LG_DELAY = String(buffer);
+        await runRig(screens, (keys) =>
+          testLG({ keys, open, screens, browser, output, until, delay })
+        );
+      }
+    } else if (mode === 'crossing-resize') {
       await runRig(3, () => testCrossingResize({ open, until }));
     } else if (mode === 'crossing-controller') {
       await runRig(1, () => testCrossingController({ open, until }));

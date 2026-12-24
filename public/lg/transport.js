@@ -28,6 +28,7 @@ export function connect(role, status) {
     epoch = -1,
     tick = -1;
   const stats = { frames: 0, bytes: 0, holds: 0, rtt: 0, delay: 0 };
+  const debug = new URLSearchParams(location.search).has('debug');
   function reset(delay) {
     buffer = new SnapshotBuffer({ delay });
     cursor = epoch = tick = -1;
@@ -97,19 +98,24 @@ export function connect(role, status) {
       return;
     lastFrame = performance.now();
     stats.frames++;
-    stats.bytes += JSON.stringify(f).length;
-    status('');
+    if (debug) stats.bytes += JSON.stringify(f).length;
+    if (stats.stalled) {
+      stats.stalled = false;
+      status('');
+    }
   });
   socket.on('event', (e) => {
-    if (e.session === session && e.epoch >= epoch && e.seq > cursor) {
+    if (e.session === session && (e.epoch > epoch || (e.epoch === epoch && e.seq > cursor))) {
       events.push(e);
       if (events.length > 128) events.shift();
     }
   });
   setInterval(() => {
     ping();
-    if (role === 'display' && live && performance.now() - lastFrame > 800)
+    if (role === 'display' && live && performance.now() - lastFrame > 800) {
+      stats.stalled = true;
       status('State stalled · holding frame');
+    }
   }, 750);
   function visibility() {
     if (role === 'master' && document.hidden) {
@@ -123,14 +129,18 @@ export function connect(role, status) {
     stats,
     send(axis, held, press) {
       const time = clock?.read(performance.now());
-      if (live && Number.isFinite(time) && socket.connected)
-        socket.volatile.emit('input', { session, time, seq: ++seq, axis, held, press });
+      if (live && Number.isFinite(time) && socket.connected) {
+        const channel = press.length ? socket : socket.volatile;
+        channel.emit('input', { session, time, seq: ++seq, axis, held, press });
+      }
     },
     controls() {
       const now = performance.now();
       const frozen =
         !session || !socket.connected || document.hidden || !Number.isFinite(clock?.read(now));
-      const pause = stop || frozen || (now - lastPull > 650 && lastPull > 0);
+      const gap = lastPull > 0 ? now - lastPull : 0;
+      const pause = stop || frozen || gap > 650;
+      if (debug) stats.maxGap = Math.max(stats.maxGap || 0, gap);
       lastPull = now;
       stop = false;
       if (pause || now - lastInput > 300) {

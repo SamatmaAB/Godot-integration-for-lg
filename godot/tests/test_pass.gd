@@ -76,5 +76,22 @@ func _run() -> void:
 	game.presses.append("confirm")
 	await physics_frame
 	check(game.stage == 1 and game.hero.hp == 100, "checkpoint retry")
+	game.input_axis = Vector2.RIGHT
+	game.held = ["block"]
+	await physics_frame
+	game.hero.take_damage(15, game.hero.position + Vector3.RIGHT, false)
+	check(game.hero.hp == 100 and game.hero.stamina < 95, "frontal guard spends stamina")
+	game.held.clear()
+	game.presses.append("dodge")
+	await physics_frame
+	game.hero.take_damage(20, game.hero.position + Vector3.LEFT, true)
+	check(game.hero.hp == 100 and game.hero.state.name == "dodge", "dodge immunity")
+	game.presses.append("restart")
+	await physics_frame
+	var guard = game.actors[2]
+	guard.take_damage(10, guard.position + Vector3.LEFT, false)
+	check(guard.hp == 74, "shield deflects frontal light strike")
+	guard.take_damage(10, guard.position + Vector3.LEFT, true)
+	check(guard.hp == 64 and guard.state.name == "hurt", "heavy staggers shield")
 	print("Pass integration ", "FAILED" if failed else "passed")
 	quit(1 if failed else 0)
