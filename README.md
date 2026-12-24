@@ -1,4 +1,29 @@
-# The Last Crossing · Liquid Galaxy Web Starter Kit
+# Liquid Galaxy · Godot Web
+
+**Stone Pass** is the new, entirely Godot-powered edition of The Last Crossing. A browser runs the authoritative WebAssembly game. Node relays controller inputs and distributes full snapshots and events. Each panel runs a separate visual-only Godot Web instance. The original Aquarium and Node-driven Crossing remain available below.
+
+## Play Stone Pass
+
+Use Node 22.15+ and Godot 4.7.2 stable with the matching Web release template on the **build machine**. Point `GODOT_BIN` at the editor executable if it isn't on PATH. No Godot install is needed on the panels.
+
+~~~powershell
+npm.cmd ci
+npm.cmd run build:godot
+$env:SCREENS='3'
+npm.cmd start -- 3000
+~~~
+
+- [Standalone game](http://localhost:3000/lg/) runs locally. You can also press F5 in the Godot project, or serve the generated `public/godot/build/` folder with a static HTTP server and open `aquarium.html`.
+- For distributed play open the private **Master** link printed by the server, then [left](http://localhost:3000/lg/?role=display&screen=1), [centre](http://localhost:3000/lg/?role=display&screen=2), and [right](http://localhost:3000/lg/?role=display&screen=3) in visible windows. The master is a separate operator view. Use its keyboard or open the private **Controller** link on a phone with the host address substituted.
+- For a local Chrome rehearsal, stop the server first and run `npm.cmd run launch:lg -- 3`. This starts a server and opens the master, controller and three scaled displays. Keep the master visible. Use `CHROME_BIN` for a nonstandard browser location.
+
+Press **Enter** to start, resume or retry. Move with **WASD** or arrows, sprint with **L**, dodge with **Space**, block with **Shift** and strike with **J** or **K**. Use **Esc** to pause and **R** to restart from the lookout. Move around the courtyard barricade, break crates and shield guards with heavy strikes, then pass the shrine to save your checkpoint. Defeat the captain and go through the east gate. Enable sound on one window.
+
+Set `$env:LG_ONLY='1'` before starting the server for a deployment that runs only the game-independent relay. Leave it unset when running the original demos.
+
+[Integration and deployment guide](docs/full-godot-web.md) · [Test results and limitations](docs/full-godot-results.md) · [Minimal example](godot/example/orbit.gd) · [Godot addon](godot/addons/liquid_galaxy)
+
+## Original The Last Crossing · Node simulation
 
 **The Last Crossing** is a single-player 2.5D sword RPG that runs in the browser across one, three, or five displays. Follow an authored mountain pass from the lookout to a guarded courtyard, rest at the shrine, and cross the bridge to face the gate captain. The run ends when you walk through the opened gate.
 
