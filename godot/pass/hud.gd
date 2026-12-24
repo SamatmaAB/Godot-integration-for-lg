@@ -44,7 +44,7 @@ func _draw() -> void:
 	var y := h * .68 - 72
 	draw_rect(Rect2(-164, y, 328, 144), ink)
 	draw_rect(Rect2(-164, y, 328, 2), gold)
-	_text("◆     S T O N E   P A S S     ◆", -160, y + 23, 10, gold, 320)
+	_text("—     S T O N E   P A S S     —", -160, y + 23, 10, gold, 320)
 	_text(card[0], -160, y + 57, 26, paper, 320)
 	_text(card[1], -160, y + 80, 13, paper, 320)
 	draw_rect(Rect2(-86, y + 96, 172, 31), gold)

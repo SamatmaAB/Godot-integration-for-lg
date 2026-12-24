@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://example/orbit.gd" id="1"]
+[ext_resource type="Script" path="res://addons/liquid_galaxy/lg_manager.gd" id="2"]
+
+[node name="Orbit" type="Node3D"]
+script = ExtResource("1")
+
+[node name="LG" type="Node" parent="."]
+script = ExtResource("2")
+scenes = Array[String](["orbit"])
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0, 0, 6)
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-32, -40, 0)

@@ -55,6 +55,10 @@ export function attachRelay(io, { masterKey, controllerKey, delay = 85 }) {
         if (!live) {
           live = true;
           notify();
+          // The status notification may already occupy the transport. Guarantee
+          // the first full state even when there is no subsequent update.
+          room.to('displays').emit('frame', f);
+          return;
         }
         room.to('displays').volatile.emit('frame', f);
       });

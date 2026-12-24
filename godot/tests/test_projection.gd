@@ -19,7 +19,7 @@ func _run() -> void:
 	var camera := Camera3D.new()
 	viewport.add_child(camera)
 	var checked := 0
-	for screens in [1, 3, 5]:
+	for screens in [1, 3, 5, 7]:
 		var rig := {"screenWidth": 1080, "screenHeight": 1920, "worldHeight": 1920,
 			"worldWidth": 1080 * screens, "screenId": 1}
 		var previous_right := 0.0

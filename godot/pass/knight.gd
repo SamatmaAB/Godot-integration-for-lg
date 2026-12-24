@@ -28,6 +28,7 @@ func build(kind: String) -> void:
 		mount.bone_name = bone
 		arm.reparent(mount, false)
 		arm.transform = Transform3D.IDENTITY
+	player.name = "Animation"
 	add_child(player)
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	var library := AnimationLibrary.new()

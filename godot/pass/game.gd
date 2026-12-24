@@ -24,16 +24,46 @@ var sounds := {}
 var sound_on := true
 var input_axis := Vector2.ZERO
 var held := []
+var lg := preload("res://addons/liquid_galaxy/lg_manager.gd").new()
+var ai_usec := 0
 
 
 func _ready() -> void:
+	add_child(lg)
+	lg.scenes.assign(["lookout", "courtyard", "bridge", "ending"])
+	lg.register_camera($Camera, self)
+	for kind in Actor.STATS:
+		lg.register_prefab(kind, _knight.bind(kind), ["health", "maximum", "blend", "motion"],
+			["blend", "motion"], "Animation")
+	lg.register_prefab("crate", _crate)
 	map = Art.new().build($Fortress)
 	Terrain.scenery($Fortress)
 	sparks = Batch.new(self, BoxMesh.new(), Art.paint("#ffdb9f", true),
 		AABB(Vector3(-40, -4, -12), Vector3(80, 12, 24)))
 	sounds = preload("res://crossing/arena.gd").sound_bank()
+	if lg.role == "display":
+		$HUD.visible = lg.rig.screenId == ceilf(lg.rig.screens / 2.0)
+		set_physics_process(false)
+		set_process_input(false)
+		lg.presented.connect(_present)
+		lg.transition.connect(func(_id): effects.clear())
+		lg.event_received.connect(func(kind, p): _effect(kind, Vector3(p.x, p.y, p.z), p.time))
+		return
 	$HUD.confirm.connect(func(): presses.append("confirm"))
 	_reset(false)
+	lg.begin_scene("lookout")
+
+
+func _knight(kind: String) -> Node3D:
+	var model := Actor.Knight.new()
+	model.build(kind)
+	return model
+
+
+func _crate() -> Node3D:
+	var model := Node3D.new()
+	Terrain.crate_model(model)
+	return model
 
 
 func _reset(retry: bool) -> void:
@@ -64,6 +94,7 @@ func _reset(retry: bool) -> void:
 		Terrain.shape(crate, Vector3.ONE, Vector3.ZERO)
 		Terrain.crate_model(crate)
 		world.add_child(crate)
+		lg.register_entity("crate_" + str(x), "crate", crate)
 	_camera(true)
 	_present(_info())
 
@@ -72,6 +103,7 @@ func _spawn(kind: String, x: float, z: float) -> Actor:
 	var actor := Actor.new()
 	world.add_child(actor)
 	actor.setup(kind, Vector3(x, .02, z))
+	lg.register_entity(kind, kind, actor.model, actor, actor.model.player)
 	actor.cue.connect(_cue)
 	actors.append(actor)
 	return actor
@@ -96,6 +128,16 @@ func _pause() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if lg.role == "master":
+		var remote := lg.controls()
+		if remote.pause:
+			_pause()
+			presses.clear()
+		if remote.frozen:
+			return
+		input_axis = Vector2(remote.axis[0], remote.axis[1])
+		held = remote.held
+		presses.append_array(remote.press)
 	var keys := presses.duplicate()
 	presses.clear()
 	for code in KEYS:
@@ -107,8 +149,11 @@ func _physics_process(dt: float) -> void:
 		axis = input_axis
 	if "restart" in keys or ("confirm" in keys and phase in ["defeat", "victory"]):
 		_reset(phase == "defeat" and "restart" not in keys)
+		lg.begin_scene("bridge" if saved else "courtyard")
 		phase = "play"
 	elif ("confirm" in keys or "pause" in keys) and phase in ["menu", "paused"]:
+		if phase == "menu":
+			lg.begin_scene("courtyard")
 		phase = "play"
 		for child in world.get_children():
 			if child is RigidBody3D:
@@ -117,21 +162,26 @@ func _physics_process(dt: float) -> void:
 		_pause()
 	if phase == "play":
 		elapsed += dt
+		var start := Time.get_ticks_usec()
 		for actor in actors.duplicate():
 			actor.step(dt, hero, axis, keys)
 			if actor != hero and actor.hp <= 0 and actor.state.age > .64:
 				score += 300 if actor.kind == "captain" else 100
 				actors.erase(actor)
 				actor.queue_free()
+		ai_usec = Time.get_ticks_usec() - start
 		_progress()
 		_camera(false)
-	_present(_info())
+	var info := _info()
+	lg.publish(info)
+	_present(info)
 
 
 func _progress() -> void:
 	if hero.hp <= 0:
 		if hero.state.age > .53:
 			phase = "defeat"
+			lg.begin_scene("ending")
 			_pause()
 		return
 	if stage == 0 and actors.size() == 1:
@@ -143,6 +193,7 @@ func _progress() -> void:
 		hero.stamina = 100
 		_cue("shrine", hero.position)
 	if stage == 1 and hero.position.x >= 10:
+		lg.begin_scene("bridge")
 		stage = 2
 		_spawn("captain", 23, 0)
 	if stage == 2 and actors.size() == 1:
@@ -150,6 +201,7 @@ func _progress() -> void:
 		terrain.gates[1].collision_layer = 0
 	if stage == 3 and hero.position.x > 32:
 		phase = "victory"
+		lg.begin_scene("ending")
 		_pause()
 
 
@@ -167,11 +219,12 @@ func _info() -> Dictionary:
 
 
 func _cue(kind: String, point: Vector3) -> void:
+	lg.send_event(kind, {"x":point.x, "y":point.y, "z":point.z, "time":elapsed})
 	_effect(kind, point, elapsed)
 
 
 func _effect(kind: String, point: Vector3, time: float) -> void:
-	if sound_on and sounds.has(kind):
+	if (lg.bridge.sound if lg.bridge else sound_on) and sounds.has(kind):
 		$Sound.stream = sounds[kind]
 		$Sound.play()
 	if kind in ["hit", "fall", "parry", "shrine", "break"]:
@@ -179,6 +232,13 @@ func _effect(kind: String, point: Vector3, time: float) -> void:
 
 
 func _present(info: Dictionary) -> void:
+	if lg.debug:
+		var model: Node3D = lg.replicas.get("player") if lg.role == "display" else hero.model
+		if model:
+			var point: Vector2 = $Camera.unproject_position(model.global_position + Vector3.UP)
+			lg.report({"phase":info.phase, "score":info.score, "x":model.global_position.x,
+				"screenX":point.x / get_viewport().get_visible_rect().size.x, "actorsUs":ai_usec,
+				"clip":model.player.assigned_animation, "cursor":model.player.current_animation_position})
 	$HUD.info = info
 	$HUD.queue_redraw()
 	var time: float = info.time

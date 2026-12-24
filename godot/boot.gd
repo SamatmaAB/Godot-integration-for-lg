@@ -13,4 +13,6 @@ func _ready() -> void:
 			scene = CROSSING
 		elif browser.liquidGalaxyMode == "aquarium":
 			scene = AQUARIUM
+		elif browser.liquidGalaxyMode == "example":
+			scene = preload("res://example/orbit.tscn")
 	get_tree().change_scene_to_packed.call_deferred(scene)
