@@ -1,6 +1,6 @@
 extends SceneTree
 
-const RigCamera := preload("res://rig_camera.gd")
+const RigCamera := preload("res://addons/liquid_galaxy/projection.gd")
 var _failures := 0
 
 
@@ -9,10 +9,6 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var scene := preload("res://aquarium.tscn").instantiate()
-	_check(scene.get_node("SnapshotBridge").get_script() == preload("res://snapshot_bridge.gd"),
-		"aquarium is wired to the Web bridge")
-	scene.free()
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(1080, 1920)
 	root.add_child(viewport)

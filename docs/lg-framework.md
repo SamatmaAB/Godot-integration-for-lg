@@ -1,8 +1,8 @@
 # Liquid Galaxy Godot Web framework
 
-**Reference implementation** · [Phase 3 game revision ea91235](https://github.com/SamatmaAB/Godot-integration-for-lg/commit/ea91235277f7ffd2ab1a8414740cf220794730d6) · Godot 4.7.2 stable · Liquid Galaxy editor plugin 1.0 · wire format v1.
+**SDK v1.0.0** · Godot 4.7.2 stable · Liquid Galaxy editor plugin 1.0 · wire format v1.
 
-Read this page to understand who owns state, when code runs and how a frame becomes a panorama. Use the [wire reference](lg-protocol.md) for packet examples, [integration tutorial](lg-integration.md) for a new scene, [game reference](stone-pass-development.md) for the RPG and [verification guide](stone-pass-verification.md) for operations.
+Read this page to understand who owns state, when code runs and how a frame becomes a panorama. Use the [wire reference](lg-protocol.md) for packet examples, [integration tutorial](lg-integration.md) for a new scene, [game reference](https://github.com/SamatmaAB/the-last-crossing-lg/blob/main/docs/stone-pass-development.md) for the RPG and [verification guide](https://github.com/SamatmaAB/the-last-crossing-lg/blob/main/docs/stone-pass-verification.md) for operations.
 
 ## What the framework provides
 
@@ -36,7 +36,7 @@ Controller and focused keyboard modes are alternatives for one control seat. Eac
 
 | Question | Primary source | Responsibility |
 | --- | --- | --- |
-| What is the server serving? | [server/index.js](../server/index.js) | Static root, dynamic geometry, port, keys, legacy mode and relay initialization |
+| What is the server serving? | [server/index.js](../server/index.js) | Static root, dynamic geometry, port, keys, relay initialization and static hosting |
 | Who may publish or control? | [server/lg/relay.js](../server/lg/relay.js) | Socket.IO namespace, room membership, identity, last complete frame, watchdog and seat routing |
 | Which messages pass validation? | [server/lg/protocol.js](../server/lg/protocol.js) | v1 schema, identifiers, finite values, sequence checks, limits and rate limiter |
 | How do windows start? | [scripts/launch-lg.mjs](../scripts/launch-lg.mjs) | Starts the host, generates keys, launches role URLs and manages the headless process |
@@ -45,29 +45,18 @@ Controller and focused keyboard modes are alternatives for one control seat. Eac
 | How is the physical row calculated? | [rig-config.js](../public/godot/rig-config.js), [web-shell.js](../public/godot/web-shell.js) | Valid screen index, panel aspect, canvas backing dimensions and resize observers |
 | How are messages carried? | [transport.js](../public/lg/transport.js) | Socket.IO connection, session storage, input queue, clock probes, frame and event queues, safety state |
 | Which two frames are sampled? | [snapshot-timeline.js](../public/common/snapshot-timeline.js) | Monotonic server clock estimate, ordered history, interpolation fraction and holds |
-| Which keys control the game? | [keys.js](../public/lg/keys.js), [controller.js](../public/lg/controller.js) | Focused keyboard and touch controller, releases and repeated intent |
-| How is the Godot scene chosen? | [boot.gd](../godot/boot.gd) | Local scene allowlist. The default is Stone Pass |
+| Which keys control the game? | [application.js](../public/lg/application.js), [keys.js](../public/lg/keys.js), [controller.js](../public/lg/controller.js) | Focused keyboard and touch controller, releases and repeated intent |
+| How is the Godot scene chosen? | [project.godot](../godot/project.godot) | The project starts Orbit directly |
 | What connects Godot to JavaScript? | [lg_manager.gd](../godot/addons/liquid_galaxy/lg_manager.gd) | Bridge discovery, publish cadence, registry, session changes, lifecycle and signals |
 | How is a scene object serialized? | [replication.gd](../godot/addons/liquid_galaxy/replication.gd) | Transform packing, velocity metadata, field allowlist, interpolation and animation hooks |
 | How is a panorama reconstructed? | [projection.gd](../godot/addons/liquid_galaxy/projection.gd) | Off-axis frustum for each numbered viewport |
 | How does the editor expose the addon? | [plugin.cfg](../godot/addons/liquid_galaxy/plugin.cfg), [plugin.gd](../godot/addons/liquid_galaxy/plugin.gd) | Registers LGManager as a custom Node type while enabled |
 | What is the smallest working application? | [orbit.tscn](../godot/example/orbit.tscn), [orbit.gd](../godot/example/orbit.gd) | A moving prism, a camera, one registered visual factory and a shared transform |
-| What is the complete application? | [game.tscn](../godot/pass/game.tscn), [game.gd](../godot/pass/game.gd) | Authority world, visual-only branch, game state, effects, player input and HUD |
+| What is the complete application? | [game.tscn](https://github.com/SamatmaAB/the-last-crossing-lg/blob/main/godot/pass/game.tscn), [game.gd](https://github.com/SamatmaAB/the-last-crossing-lg/blob/main/godot/pass/game.gd) | Authority world, visual-only branch, game state, effects, player input and HUD |
 
-### Applications sharing this repository
+### Running applications
 
-| Path | Simulation | Presentation | When to use it |
-| --- | --- | --- | --- |
-| `/lg/` | The current tab's local Godot instance | One complete camera | Standalone play, art review and debugging |
-| `/lg/?role=master` with its private fragment | One Godot Web master | Operator camera or background simulation | Shared gameplay authority |
-| `/lg/?role=display&screen=N` | Existing master | Local Godot replica | Physical or rehearsal panel |
-| `/lg/controller.html` with its private fragment | Existing master | HTML controls only | One keyboard or touch control seat |
-| `/lg/?example` or matching network URLs with `&example` | Orbit Godot scene | Local or tiled prism | Isolate framework issues from RPG issues |
-| `/godot/` | Existing Node demo loop | Godot Aquarium | Earlier Godot bridge demonstration |
-| `/crossing/` | [Legacy Crossing namespace](../server/crossing/namespace.js) | Older Godot game | Historical implementation and regression checks |
-| `/2d`, `/3d`, `/controller` | [Legacy server](../server/legacy.js) | Original starter kit views and controller | Earlier server-led examples |
-
-The same Web build can start different scenes. The asset stem `aquarium` is a compatibility choice. `LG_ONLY=1` skips attaching the older server simulations and redirects the root to `/lg/`. Static legacy files may still be served but their simulations will be absent. The Socket.IO namespace `/lg` is distinct from both the HTTP route `/lg/` and the transport endpoint `/socket.io/`.
+The SDK serves Orbit at /lg/. The root redirects there. The controller is at /lg/controller.html. The Last Crossing serves its own /lg/ route from a separate project. Only one host can bind a given address and port. Both exports use game.* in their own public/godot/build directories. The Socket.IO namespace /lg is distinct from the HTTP route /lg/ and the transport endpoint /socket.io/.
 
 ## Boot sequence
 
@@ -75,7 +64,7 @@ The same Web build can start different scenes. The asset stem `aquarium` is a co
 2. The browser reads its URL. Supported Godot roles are standalone, master and display. The phone controller is a different HTML entry point. A keyboard panel is still a display inside Godot.
 3. The loader fetches the exported engine glue and checks required browser features with threads disabled. Non-standalone roles load the server's Socket.IO client. A display obtains its numbered geometry before connecting.
 4. The transport removes any supplied key fragment from the URL after storing it in that tab's session storage. It establishes the socket, probes the server clock and listens for identity, input, frame and event messages appropriate to the role.
-5. The shell sets up the canvas, `window.liquidGalaxyMode` and `window.lg` before starting the engine. The custom page owns canvas sizing. Godot's boot scene selects from locally known scenes, then changes scene deferred.
+5. The shell sets up the canvas and window.lg before starting Godot. The project main scene selects the application. Changing it requires a new export.
 6. An LGManager child reads its bridge configuration in `_ready()`. For a manager created by script, add it to the live scene tree before inspecting its role. A manager declared as a child in a .tscn enters readiness before its parent.
 7. The application declares allowed scene IDs, registers a camera, replica parent and prefab factories. Displays stop application physics and local gameplay input. They leave LGManager processing enabled so it can call `pull()`.
 8. The authority creates physics bodies, registers sources and starts a named epoch. The relay announces that the master is live only after accepting a frame. The first complete state is delivered reliably and subsequent ordinary frame deliveries can be skipped under congestion.
@@ -94,7 +83,9 @@ Chrome may create extra renderer, GPU and utility processes. The table counts pa
 
 ## Trace one action from a keyboard to every panel
 
-Consider pressing **F** in panel 2 of a three-display keyboard run.
+In Orbit, Enter maps to confirm. The focused panel sends the press to the relay. The master consumes it once in controls(), changes direction and publishes the new direction with the current pose. Displays read the new state through presented. They never have to replay the key press. The API is the same in the more complex example below.
+
+In the [separate game](https://github.com/SamatmaAB/the-last-crossing-lg/blob/main/public/lg/application.js), consider pressing **F** in panel 2 of a three-display keyboard run.
 
 1. The focused page receives `KeyF`. [keys.js](../public/lg/keys.js) checks document focus, modifier keys and repeats. It adds the one-shot action `view` to an input packet. The packet also contains current movement and held actions.
 2. The transport stamps a monotonically increasing per-connection sequence and a time expressed in the relay's clock. A one-shot press goes through the ordinary socket send. Routine updates without a press can use a volatile send.
@@ -104,7 +95,7 @@ Consider pressing **F** in panel 2 of a three-display keyboard run.
 6. The relay accepts the complete frame, retains it as the latest state and distributes it. Each display chooses its presentation time, samples the same camera and applies the game properties from the earlier frame.
 7. The presentation code hides the third-person knight, shows first-person equipment, changes the shared near-plane distance and draws a reticle on the centre HUD. A reconnecting display receives the already-selected view in a fresh snapshot. It does not need to know that F was pressed.
 
-In contrast, G, V and M are handled by the browser shell. They change the active window's quality, pixel density or sound without changing the world or generating gameplay input. A display can be read-only for gameplay and still use these local settings.
+In the RPG, G, V and M are handled by the browser shell. They change the active window's quality, pixel density or sound without changing the world or generating gameplay input. A display can be read-only for gameplay and still use these local settings.
 
 ## LGManager API
 

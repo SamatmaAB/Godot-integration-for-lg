@@ -29,7 +29,7 @@ if (
 const WORLD_WIDTH = SCREEN_WIDTH * SCREENS;
 const WORLD_HEIGHT = SCREEN_HEIGHT;
 
-console.log(`LG Web Starter Kit starting...`);
+console.log(`Liquid Galaxy SDK starting...`);
 console.log(`- Screens: ${SCREENS}`);
 console.log(`- Resolution: ${SCREEN_WIDTH}x${SCREEN_HEIGHT} (Portrait)`);
 console.log(`- World Size: ${WORLD_WIDTH}x${WORLD_HEIGHT}`);
@@ -40,11 +40,6 @@ const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: { origin: '*' }
 });
-const legacy = process.env.LG_ONLY !== '1';
-if (legacy) {
-  const { attachLegacy } = await import('./legacy.js');
-  attachLegacy(io, WORLD_WIDTH, WORLD_HEIGHT);
-}
 const masterKey = process.env.LG_MASTER_KEY || randomUUID();
 const controllerKey = process.env.LG_CONTROLLER_KEY || randomUUID();
 if (masterKey === controllerKey) throw Error('Use separate master and controller keys');
@@ -82,20 +77,7 @@ export function getScreenId() {
 // Serve static files
 app.use(express.static(PUBLIC_PATH));
 
-// Routes for convenience
-app.get('/', (req, res) => res.redirect(legacy ? '/controller' : '/lg/')); // Default to controller if no path
-app.get('/2d', (req, res) => res.sendFile(path.join(PUBLIC_PATH, '2d/index.html')));
-app.get('/3d', (req, res) => res.sendFile(path.join(PUBLIC_PATH, '3d/index.html')));
-app.get('/controller', (req, res) => res.sendFile(path.join(PUBLIC_PATH, 'controller/index.html')));
-
-httpServer.listen(PORT, () => {
-  console.log(`LG Starter Kit running on http://localhost:${PORT}`);
-  console.log(`- Stone Pass: http://localhost:${PORT}/lg/`);
-  if (!legacy) return;
-  console.log(`- 2D View: http://localhost:${PORT}/2d?screen=1`);
-  console.log(`- 3D View: http://localhost:${PORT}/3d?screen=1`);
-  console.log(`- Controller: http://localhost:${PORT}/controller`);
-  console.log(
-    `- The Last Crossing: http://localhost:${PORT}/crossing/?screen=${Math.ceil(SCREENS / 2)}&play=1`
-  );
-});
+app.get('/', (req, res) => res.redirect('/lg/'));
+httpServer.listen(PORT, () =>
+  console.log('LG Starter Kit running at http://localhost:' + PORT + '/lg/')
+);

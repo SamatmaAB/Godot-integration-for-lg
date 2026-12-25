@@ -2,7 +2,7 @@
 export function keyboardDesk() {
   const canvas = document.querySelector('canvas');
   if (document.querySelector('#desk')) return;
-  document.title = 'Stone Pass · Keyboard';
+  document.title = 'Orbit · Keyboard';
   canvas.style.cssText = 'width:160px;height:90px;position:fixed;top:0;left:0;';
   const desk = document.createElement('section');
   desk.id = 'desk';
@@ -18,19 +18,8 @@ export function keyboardDesk() {
   addEventListener('blur', update);
   update();
   for (const [key, action] of [
-    ['Enter', 'Start / Resume'],
-    ['WASD', 'Move'],
-    ['J / K', 'Attack'],
-    ['Shift', 'Parry / Block'],
-    ['E', 'Heal'],
-    ['F', 'View'],
-    ['Z / X', 'Look'],
-    ['Q', 'Turn around'],
-    ['1 / 2', 'Fury / Grace'],
-    ['Space', 'Dodge'],
-    ['L', 'Sprint'],
-    ['Esc', 'Pause'],
-    ['R', 'Restart']
+    ['Enter', 'Reverse direction'],
+    ['Esc', 'Pause / resume']
   ]) {
     const item = document.createElement('span');
     item.style.whiteSpace = 'nowrap';

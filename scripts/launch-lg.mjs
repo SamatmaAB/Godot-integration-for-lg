@@ -13,14 +13,13 @@ const chrome =
   (process.platform === 'win32'
     ? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
     : 'chromium');
-if (!existsSync('public/godot/build/aquarium.wasm')) throw Error('Run npm run build:godot first');
+if (!existsSync('public/godot/build/game.wasm')) throw Error('Run npm run build:godot first');
 if (!Number.isInteger(count) || count < 1 || count > 12) throw Error('Choose 1 to 12 screens');
 const master = randomUUID(),
   controller = randomUUID();
 const server = spawn(process.execPath, ['server/index.js', String(port)], {
   env: {
     ...process.env,
-    LG_ONLY: '1',
     SCREENS: String(count),
     LG_MASTER_KEY: master,
     LG_CONTROLLER_KEY: controller

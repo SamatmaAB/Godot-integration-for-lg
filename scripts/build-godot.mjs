@@ -20,10 +20,24 @@ if (version.status !== 0 || !version.stdout.trim().startsWith('4.7.2.stable.')) 
   process.exit(1);
 }
 
+const imported = spawnSync(godot, ['--headless', '--path', project, '--import'], {
+  encoding: 'utf8',
+  maxBuffer: 16 * 1024 * 1024
+});
+if (
+  imported.error ||
+  imported.status !== 0 ||
+  /SCRIPT ERROR:|^ERROR:/m.test(imported.stdout + imported.stderr)
+) {
+  console.error(imported.error || imported.stdout + imported.stderr);
+  process.exit(1);
+}
+console.log('Godot import complete');
+if (process.argv.includes('--import-only')) process.exit(0);
 mkdirSync(output, { recursive: true });
 const exported = spawnSync(
   godot,
-  ['--headless', '--path', project, '--export-release', 'Web', join(output, 'aquarium.html')],
+  ['--headless', '--path', project, '--export-release', 'Web', join(output, 'game.html')],
   { encoding: 'utf8' }
 );
 

@@ -1,7 +1,7 @@
 {
-  "name": "lg-web-starter-kit",
+  "name": "godot-liquid-galaxy-sdk",
   "version": "1.0.0",
-  "description": "A modern, unified 2D/3D starter kit for Liquid Galaxy web development",
+  "description": "Reusable Godot Web SDK for multi-display Liquid Galaxy applications",
   "type": "module",
   "main": "server/index.js",
   "scripts": {
@@ -15,7 +15,11 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "check-types": "tsc --project jsconfig.json"
+    "check-types": "tsc --project jsconfig.json",
+    "import:godot": "node scripts/build-godot.mjs --import-only",
+    "test:browser": "node scripts/test-godot-browser.mjs lg",
+    "sdk:install": "node scripts/install-sdk.mjs update",
+    "sdk:new": "node scripts/install-sdk.mjs new"
   },
   "dependencies": {
     "express": "^4.18.2",
@@ -37,9 +41,14 @@
   },
   "keywords": [
     "liquid-galaxy",
-    "web",
-    "visualizer"
+    "godot",
+    "webassembly",
+    "sdk"
   ],
   "author": "Victor Sanchez Belmar - GDE in WebTechnologies and Senior Liquid Galaxy Mentor",
-  "license": "MIT"
+  "license": "MIT",
+  "private": true,
+  "contributors": [
+    "Samatma A Bharadwaj"
+  ]
 }

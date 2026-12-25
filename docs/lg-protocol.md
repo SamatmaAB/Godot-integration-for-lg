@@ -1,6 +1,6 @@
 # LG bridge and Socket.IO protocol v1
 
-This reference follows [the relay](../server/lg/relay.js), [validators](../server/lg/protocol.js), [browser transport](../public/lg/transport.js), [clock and buffer](../public/common/snapshot-timeline.js), [Godot manager](../godot/addons/liquid_galaxy/lg_manager.gd) and [replication codec](../godot/addons/liquid_galaxy/replication.gd). See [framework architecture](lg-framework.md) for the lifecycle. Example records use a fictitious session and a common clock. The small frames illustrate the transport. A real Stone Pass HUD expects the complete set of [game fields](stone-pass-development.md).
+This reference follows [the relay](../server/lg/relay.js), [validators](../server/lg/protocol.js), [browser transport](../public/lg/transport.js), [clock and buffer](../public/common/snapshot-timeline.js), [Godot manager](../godot/addons/liquid_galaxy/lg_manager.gd) and [replication codec](../godot/addons/liquid_galaxy/replication.gd). See [framework architecture](lg-framework.md) for the lifecycle. Example records use a fictitious session and a common clock. The small frames illustrate the transport. A real Stone Pass HUD expects the complete set of [game fields](https://github.com/SamatmaAB/the-last-crossing-lg/blob/main/docs/stone-pass-development.md).
 
 ## Boundaries
 

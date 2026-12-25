@@ -4,24 +4,23 @@ This is a practical companion to [the architecture](lg-framework.md) and [protoc
 
 ## 1. Run the built-in example
 
-Use the normal [build instructions](stone-pass-playbook.md#starting-from-a-fresh-checkout). The following example uses port 3100 for a separate host. Check that the port is free first.
+Use the normal [build instructions](quickstart.md). The following example uses port 3100 for a separate host. Check that the port is free first.
 
 ~~~powershell
-$env:LG_ONLY = '1'
 $env:SCREENS = '3'
 npm.cmd start -- 3100
 ~~~
 
-1. Open [standalone Orbit](http://localhost:3100/lg/?example). A lit prism should move and rotate. Close this practice page to avoid mistaking it for a shared display.
-2. From the host output take the private master URL. Insert `&example&debug` immediately **before** the fragment. Its form is `http://localhost:3100/lg/?role=master&example&debug#key=<private-master-key>`. Keep that page visible.
-3. Open [left](http://localhost:3100/lg/?role=display&screen=1&example&debug), [centre](http://localhost:3100/lg/?role=display&screen=2&example&debug) and [right](http://localhost:3100/lg/?role=display&screen=3&example&debug) in separate windows of the same shape. Use the host's reachable address for other devices.
+1. Open [standalone Orbit](http://localhost:3100/lg/). A lit prism should move and rotate. Close this practice page to avoid mistaking it for a shared display.
+2. From the host output take the private master URL. Insert `&debug` immediately **before** the fragment. Its form is `http://localhost:3100/lg/?role=master&debug#key=<private-master-key>`. Keep that page visible.
+3. Open [left](http://localhost:3100/lg/?role=display&screen=1&debug), [centre](http://localhost:3100/lg/?role=display&screen=2&debug) and [right](http://localhost:3100/lg/?role=display&screen=3&debug) in separate windows of the same shape. Use the host's reachable address for other devices.
 4. Look for one prism crossing tile boundaries. It may be wholly absent from an outer panel while travelling elsewhere. Reload that panel. It should join the current orbit instead of starting a second local clock.
-5. With debug enabled, inspect the display's `window.lg.stats` for advancing tick, session and incoming frame count. Orbit does not call the RPG's custom report function, so a Stone Pass phase or health value is not expected.
-6. Stop this dedicated test server when finished. The normal multi-window launcher does not append the example flag automatically.
+5. With debug enabled, inspect the display's `window.lg.stats` for advancing tick, session and incoming frame count. The display’s window.lg.metrics also reports x, paused and direction.
+6. Stop this dedicated test server when finished. Orbit is the default scene. The keyboard launcher starts a separate background master.
 
 The example's [scene file](../godot/example/orbit.tscn) contains a Node3D root, Node named LG, Camera3D and DirectionalLight3D. The child LG uses the manager script and declares the scene ID `orbit`. The [script](../godot/example/orbit.gd) registers a prefab `gem` and a live object `moon`. The word gem identifies what to instantiate. The word moon identifies which particular instance the receiver is updating.
 
-Orbit is intentionally small. It observes the frozen flag, moves a single object and publishes an empty global properties dictionary. It has no score, controller-driven game loop, pause menu, animations or save system. Use Stone Pass to see those responsibilities in context.
+Enter sends confirm to reverse direction. Escape toggles pause. Orbit publishes paused and direction alongside the registered object. While paused the master keeps publishing the unchanged pose to support late joiners.
 
 ## 2. Define the application boundary
 
@@ -43,20 +42,22 @@ A good rule for recovery is to imagine a new display loading ten seconds into an
 
 ## 3. Install the runtime pieces
 
-### Inside this repository
+### Generate a project first
 
-- Add a new scene and root script under a game-specific directory in `godot/`. Keep reusable replication code in [the addon](../godot/addons/liquid_galaxy).
-- Give the application a local boot entry in [boot.gd](../godot/boot.gd) and corresponding selection in [app.js](../public/lg/app.js). The current shell maps the presence of `example` to Orbit and otherwise chooses the pass. Adding arbitrary query text does not automatically create a new mode.
-- Ensure the same scene selection applies to the master and all displays. For a launcher shortcut, propagate the selector to every game URL before its credential fragment.
-- Keep the original scene choices for Aquarium, legacy Crossing, Orbit and Stone Pass. Rebuild the Web export after any Godot edit.
+Use a clean SDK checkout. Run **npm run sdk:new -- ../harbor**, then cd into the new directory and run **npm ci** and **npm run sdk:check**. Follow the [distribution guide](distribution.md) for upgrades. The generator includes Orbit as a starter and copies the runtime with a manifest. The remaining sections describe the individual pieces so you can adapt a project by hand.
+
+- Keep the example until the browser and editor work. Add a game-specific folder under godot.
+- Set the new main scene under Project Settings → Application → Run. The SDK no longer uses a boot selector. Rebuild with npm run build:godot after every Godot change.
+- Set the title, storage key, action IDs and heldActions in [application.js](../public/lg/application.js). Match the IDs in the controller markup. Adapt the browser scenarios and the engine smoke test to your scene. The built-in Orbit tests expect a moving prism.
+- Keep an unchanged copy of [the runtime](../godot/addons/liquid_galaxy). Only the master and standalone instance should advance game physics.
 
 ### In an independent Godot project
 
 1. Copy the complete `godot/addons/liquid_galaxy` directory, including script UID files, to the new project's addons folder. Enable Liquid Galaxy under Project Settings → Plugins for the custom LGManager type, or attach the runtime script to a Node directly.
 2. Set up the scene with a persistent manager, a persistent camera and a persistent Node3D for replicated visuals. A temporary authority level can be destroyed at restart while the persistent root survives.
 3. Use a compatible Web preset and renderer. The reference export uses Compatibility, no threads and no native extensions. If changing the engine version, update the pinned build check and matching templates together and rerun browser and projection tests.
-4. Port the [browser shell](../public/lg/index.html), [app entry](../public/lg/app.js), [transport](../public/lg/transport.js), [timeline](../public/common/snapshot-timeline.js), [loader](../public/godot/web-shell.js), [rig reader](../public/godot/rig-config.js), input modules and any referenced styles. Maintain the relative module paths or adjust imports. Adapt the executable stem and boot selector to the destination build.
-5. Reuse [the host entry](../server/index.js), [relay](../server/lg/relay.js) and [protocol](../server/lg/protocol.js) with compatible Express and Socket.IO packages. Preserve the dynamic config route, namespace, Socket.IO client script endpoint, static export path and WebAssembly MIME type. If the legacy modules are absent, remove their conditional registration or run relay-only mode.
+4. Port the [browser shell](../public/lg/index.html), [app entry](../public/lg/app.js), [transport](../public/lg/transport.js), [timeline](../public/common/snapshot-timeline.js), [loader](../public/godot/web-shell.js), [rig reader](../public/godot/rig-config.js), input modules and any referenced styles. Maintain the relative module paths or adjust imports. Keep the game export stem consistent with the build script and shell.
+5. Reuse [the host entry](../server/index.js), [relay](../server/lg/relay.js) and [protocol](../server/lg/protocol.js) with compatible Express and Socket.IO packages. Preserve the dynamic config route, namespace, Socket.IO client script endpoint, static export path and WebAssembly MIME type. The SDK host starts only the Liquid Galaxy relay.
 6. Verify first with one local window, then three observers, then the intended physical layout. Verify input, pause, master loss and late join before building a campaign around it.
 
 ## 4. Implement a small application
@@ -141,7 +142,7 @@ For an imported scene with an AnimationPlayer, pass its path relative to the vis
 
 ### Blend trees
 
-Implement `animation_sample()` on the registered root to return clip and cursor. Implement `seek_motion(clip, time)` on the replica. Use a nonempty schema animation path to enable the branch. Put locomotion amount, motion phase, impact time and other required values on registered scalar fields. Set a manual AnimationTree clock, request the relevant seek positions and evaluate the tree. The custom hook returns before the codec's ordinary refresh step. See [Knight](../godot/pass/knight.gd) and [the pose regression](../godot/tests/test_replication.gd).
+Implement `animation_sample()` on the registered root to return clip and cursor. Implement `seek_motion(clip, time)` on the replica. Use a nonempty schema animation path to enable the branch. Put locomotion amount, motion phase, impact time and other required values on registered scalar fields. Set a manual AnimationTree clock, request the relevant seek positions and evaluate the tree. The custom hook returns before the codec's ordinary refresh step. See [Knight](https://github.com/SamatmaAB/the-last-crossing-lg/blob/main/godot/pass/knight.gd) and [the pose regression](https://github.com/SamatmaAB/the-last-crossing-lg/blob/main/godot/tests/test_replication.gd).
 
 The test for determinism is simple. Pose a character directly at the attack contact time. Seek to an earlier moment and back. The hand transform should match the first contact pose. Repeat on a newly instantiated replica with no history.
 
@@ -151,7 +152,7 @@ For a single flash use `send_event("capture", {"x": 1.0, "time": elapsed})`. Con
 
 ### New input
 
-For an example one-shot action called interact, choose an unused key and add the same action ID to the game's local key map, [browser key map](../public/lg/keys.js) and a button with matching ID in [controller.html](../public/lg/controller.html). The [controller handler](../public/lg/controller.js) looks up buttons by action ID. Add descriptive text to the optional [keyboard desk](../public/lg/keyboard.js). Consume the action on the authority only, and replicate the result. A held action also needs both browser held-action lists and local Godot polling. Test key-up, focus changes, disconnection and late input expiry.
+For an example one-shot action called interact, choose an unused key and add the same action ID to the game's local key map, [browser key map](../public/lg/application.js) and a button with matching ID in [controller.html](../public/lg/controller.html). The [controller handler](../public/lg/controller.js) looks up buttons by action ID. Add descriptive text to the optional [keyboard desk](../public/lg/keyboard.js). Consume the action on the authority only, and replicate the result. A held action also needs the shared heldActions list and local Godot polling. Test key-up, focus changes, disconnection and late input expiry.
 
 ## 7. Verify integration
 
@@ -160,4 +161,4 @@ For an example one-shot action called interact, choose an unused key and add the
 - Inspect a frame from a live observer. IDs should remain stable while the object exists. Camera and all sources must be present before displaying a new scene.
 - Reload an outer tile during motion. Check that the same pose, material and camera return. Then delete an entity and verify it disappears from every tile.
 - Transition to a new epoch. Confirm stale samples cannot resurrect an old node and that event counters reset correctly.
-- Measure timings with all intended windows, test the centre seam and outer tiles, and retain the actual browser screenshots. See [verification procedures](stone-pass-verification.md).
+- Measure timings with all intended windows, test the centre seam and outer tiles, and retain the actual browser screenshots. See [verification procedures](https://github.com/SamatmaAB/the-last-crossing-lg/blob/main/docs/stone-pass-verification.md).

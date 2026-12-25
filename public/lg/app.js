@@ -1,3 +1,4 @@
+import { title, storageKey } from './application.js';
 import { fitPanel, fitWindow, loadGodot } from '../godot/web-shell.js';
 import { readRigConfig } from '../godot/rig-config.js';
 import { connect } from './transport.js';
@@ -16,7 +17,7 @@ const fit = role !== 'display' || params.get('fit') === 'window';
 async function start() {
   if (!['master', 'standalone', 'display'].includes(role) || ![0.25, 0.5, 1].includes(scale))
     throw Error('Invalid role or scale');
-  const executable = '../godot/build/aquarium';
+  const executable = '../godot/build/game';
   const Engine = await loadGodot(executable);
   let rig = null,
     link = null;
@@ -61,10 +62,9 @@ async function start() {
     resolution.textContent = Math.round(current * 100) + '%';
     canvas.focus();
   };
-  browser.liquidGalaxyMode = params.has('example') ? 'example' : 'pass';
   const debug = params.has('debug');
   const presets = ['low', 'balanced', 'high'];
-  const preferred = params.get('quality') ?? localStorage.getItem('pass.quality');
+  const preferred = params.get('quality') ?? localStorage.getItem(storageKey);
   const quality = document.getElementById('quality');
   browser.lg = {
     role,
@@ -82,7 +82,7 @@ async function start() {
   quality.onclick = () => {
     const next = presets[(presets.indexOf(browser.lg.quality) + 1) % presets.length];
     browser.lg.quality = next;
-    localStorage.setItem('pass.quality', next);
+    localStorage.setItem(storageKey, next);
     quality.textContent = next;
     canvas.focus();
   };
@@ -107,9 +107,8 @@ async function start() {
   const engine = new Engine({ canvas, canvasResizePolicy: 0, executable });
   await engine.startGame();
   if (role === 'display' && params.has('keyboard')) document.querySelector('nav').hidden = true;
-  if (role === 'display')
-    document.title = 'The Last Crossing · ' + rig.screenId + ' / ' + rig.screens;
-  if (role === 'standalone') document.title = 'The Last Crossing · Stone Pass';
+  if (role === 'display') document.title = title + ' · ' + rig.screenId + ' / ' + rig.screens;
+  if (role === 'standalone') document.title = title;
   if (role === 'master' && params.has('keyboard')) {
     const { keyboardDesk } = await import('./keyboard.js');
     keyboardDesk();

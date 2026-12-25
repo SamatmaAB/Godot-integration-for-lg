@@ -1,5 +1,5 @@
 import { connect } from './transport.js';
-import { map } from './keys.js';
+import { map, heldActions } from './application.js';
 const status = document.querySelector('aside');
 const link = connect('controller', (message) => {
   status.textContent = message;
@@ -24,9 +24,8 @@ function send(press = []) {
 }
 function action(id, down) {
   if (!id) return;
-  document.getElementById(id).classList.toggle('down', down);
-  if (down && ['block', 'light', 'heavy', 'sprint', 'turn_left', 'turn_right'].includes(id))
-    held.add(id);
+  document.getElementById(id)?.classList.toggle('down', down);
+  if (down && heldActions.includes(id)) held.add(id);
   else held.delete(id);
   send(down ? [id] : []);
 }

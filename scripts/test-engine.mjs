@@ -16,8 +16,7 @@ function run(args, match) {
 }
 for (const [suite, success] of [
   ['projection', /0 failures/],
-  ['replication', /Replication passed/],
-  ['pass', /Pass integration passed/]
+  ['replication', /Replication passed/]
 ]) {
   run(
     ['--fixed-fps', '60', '--quit-after', '4000', '--script', 'res://tests/test_' + suite + '.gd'],

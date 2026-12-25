@@ -2,24 +2,14 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Stone Pass · Controller</title>
+  <title>Orbit · Controller</title>
   <link rel="stylesheet" href="./style.css" />
   <body class="pad">
     <header>
-      ◆ STONE PASS <button id="confirm">Start / Retry</button><button id="pause">Pause</button
-      ><button id="restart">Restart</button>
+      Orbit <button id="confirm">Reverse</button><button id="pause">Pause / resume</button>
     </header>
-    <main>
-      <div id="stick"><b>Move</b></div>
-      <section>
-        <button id="light">Light · J</button><button id="heavy">Heavy · K</button>
-        <button id="block">Parry · Shift</button><button id="dodge">Dodge · Space</button>
-        <button id="sprint">Sprint · L</button>
-        <button id="heal">Flask · E</button>
-        <button id="fury">Fury · 1</button><button id="grace">Grace · 2</button>
-        <button id="view">View · F</button><button id="reverse">Turn · Q</button>
-        <button id="turn_left">Look left · Z</button><button id="turn_right">Look right · X</button>
-      </section>
+    <main hidden>
+      <div id="stick" hidden><b>Move</b></div>
     </main>
     <aside>Connecting…</aside>
     <script src="/socket.io/socket.io.js"></script>
