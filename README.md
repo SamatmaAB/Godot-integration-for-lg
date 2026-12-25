@@ -1,5 +1,7 @@
 # Liquid Galaxy · Godot Web
 
+**[Complete documentation](docs/README.md)** · [Play and troubleshoot](docs/stone-pass-playbook.md) · [Framework API](docs/lg-framework.md) · [Protocol](docs/lg-protocol.md) · [Integrate a game](docs/lg-integration.md) · [Contributor handoff](AGENTS.md)
+
 **Stone Pass** is the new, entirely Godot-powered edition of The Last Crossing. A browser runs the authoritative WebAssembly game. Node relays controller inputs and distributes full snapshots and events. Each panel runs a separate visual-only Godot Web instance. The original Aquarium and Node-driven Crossing remain available below.
 
 ## Play Stone Pass
@@ -27,7 +29,7 @@ Set `$env:LG_ONLY='1'` before starting the server for a deployment that runs onl
 
 For **five playable windows and a background master**, run `npm.cmd run launch:lg -- 5 --keyboard` with the server stopped. Click any game panel and press Enter. Keyboard control follows focus. Switching windows releases held keys. A separate headless Chrome process runs the Godot Web master. Keep the launcher running and use Ctrl+C to stop it. The default layout targets a 1280 × 672 work area. To retile a live session without restarting the master, give every display the same `&screens=5` override and its own `screen=1` through `screen=5`.
 
-[Integration and deployment guide](docs/full-godot-web.md) · [Test results and limitations](docs/full-godot-results.md) · [Minimal example](godot/example/orbit.gd) · [Godot addon](godot/addons/liquid_galaxy)
+[Integration and deployment guide](docs/full-godot-web.md) · [Current verification runbook](docs/stone-pass-verification.md) · [Phase 2 results](docs/full-godot-results.md) · [Minimal example](godot/example/orbit.gd) · [Godot addon](godot/addons/liquid_galaxy)
 
 ## Original The Last Crossing · Node simulation
 

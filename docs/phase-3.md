@@ -1,5 +1,7 @@
 # The Last Crossing · Stone Pass
 
+[Documentation map](README.md) · [Player handbook](stone-pass-playbook.md) · [Game internals](stone-pass-development.md) · [Framework](lg-framework.md) · [Verification](stone-pass-verification.md)
+
 The campaign runs at `/lg/`. The [Phase 2 deployment guide](full-godot-web.md) still describes the relay, session keys and physical panel geometry. The older Aquarium and Crossing routes remain separate.
 
 ## Playing locally
@@ -38,7 +40,7 @@ Audio starts muted in browsers. Enable sound on one display for the music and ef
 - [Art and licensing](phase-3-assets.md) covers the sources, the animation subset, mesh import, shared atlases and offline receiver lighting.
 - [Actor](../godot/pass/actor.gd) drives CharacterBody3D, NavigationAgent3D, line of sight, attack windows, the chain, enemy spacing and counterattacks. The master freezes actors, props and the game clock for impact frames while continuing to publish state.
 - [Knight](../godot/pass/knight.gd) builds a manual AnimationTree over each rig's imported AnimationPlayer. The graph blends idle and stride, then blends the active combat clip against movement. Clip time is mapped to the authoritative windup, contact and recovery. The same time controls the weapon sweep and warning circle.
-- The [SDK codec](../godot/addons/liquid_galaxy/replication.gd) supports optional `animation_sample()` and `seek_motion(clip, cursor)` hooks alongside ordinary AnimationPlayer replication. Continuous motion, blend and impact flash values interpolate. New clips, resets, boss phase, equipment and action timing come from snapshots. Short sound and particle cues are sequenced separately. A joining screen builds the current scene and poses without replaying the encounter. The hidden master skips skeleton posing and 3D drawing.
+- The [SDK codec](../godot/addons/liquid_galaxy/replication.gd) supports optional `animation_sample()` and `seek_motion(clip, cursor)` hooks alongside ordinary AnimationPlayer replication. Continuous motion, blend and impact flash values interpolate. Snapshots carry new clips, resets, boss phase and action timing. Each display chooses equipment locally from the actor prefab. Short sound and particle cues are sequenced separately. A joining screen builds the current scene and poses without replaying the encounter. The hidden master skips skeleton posing and 3D drawing.
 - The [fortress](../godot/pass/art/fortress.gd) groups repeated imported meshes into MultiMesh sections. Batches are culled per panel. [Layout](../godot/pass/art/layout.gd) and [terrain](../godot/pass/terrain.gd) share the original route, barricade, gate positions and navigation boundaries.
 
 ## Reproducing the checks

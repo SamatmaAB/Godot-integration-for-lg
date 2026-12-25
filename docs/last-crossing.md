@@ -1,5 +1,7 @@
 # The Last Crossing
 
+This chapter documents the older `/crossing/` implementation. For the current Godot-authoritative game at `/lg/` see the [Stone Pass guide](stone-pass-playbook.md) and [framework architecture](lg-framework.md).
+
 The Last Crossing replaces the space-game mode with a single playable swordsman. One authored 2.5D route leads from the lookout to the courtyard, shrine, bridge, and captain's gate. The rules run on Node. The browser export uses the existing Godot boot scene, clock synchronization, snapshot buffer, and per-panel Camera3D projection.
 
 ## Combat and route
@@ -10,7 +12,7 @@ The courtyard gate opens after both guards fall. The shrine restores health, gra
 
 ## Display and controller
 
-The same authoritative camera follows the swordsman on every tile. Display clients use a 150 ms presentation delay and receive snapshots at up to 30 Hz. The separate browser controller receives 15 Hz status updates. The server reserves the control seat for 15 seconds after a disconnect and pauses the active attempt until it is resumed. The original aquarium and its controller still have their own routes. [Setup and controls](../README.md#the-last-crossing)
+The same authoritative camera follows the swordsman on every tile. Display clients use a 150 ms presentation delay and receive snapshots at up to 30 Hz. The separate browser controller receives 15 Hz status updates. The server reserves the control seat for 15 seconds after a disconnect and pauses the active attempt until it is resumed. The original aquarium and its controller still have their own routes. [Setup and controls](../README.md#original-the-last-crossing--node-simulation)
 
 ## Art and audio
 

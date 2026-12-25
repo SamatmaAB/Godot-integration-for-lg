@@ -1,5 +1,7 @@
 # Stone Pass and the Liquid Galaxy addon
 
+For a complete reference see [the framework and manager API](lg-framework.md), [protocol v1](lg-protocol.md), [new game tutorial](lg-integration.md), [the Phase 3 game implementation](stone-pass-development.md) and [operations runbook](stone-pass-verification.md).
+
 ## Authority boundary
 
 The [original Aquarium](../godot/aquarium.gd) and [original Crossing](last-crossing.md) consume snapshots from Node simulations. The new route lets developers keep movement, collision, AI and game rules in their Godot project. This removes the need to translate these systems into JavaScript or maintain a second combat implementation.
@@ -16,7 +18,7 @@ flowchart LR
   R <-->|monotonic probes| D2
 ~~~
 
-The [relay](../server/lg/relay.js) has one in-memory session per server. Only the authenticated master socket has publication listeners. Only the authenticated controller can forward input. Multiple read-only displays can join at any time. Node also serves the static files, dynamic rig geometry and the legacy namespaces. The legacy simulations remain isolated from Stone Pass. A display cannot promote itself by adding a field to a packet.
+The [relay](../server/lg/relay.js) has one in-memory session per server. Only the authenticated master socket has publication listeners. One authenticated controller can hold the input seat, or authorized keyboard panels can share it. Multiple read-only displays can join at any time. Node also serves the static files, dynamic rig geometry and the legacy namespaces. The legacy simulations remain isolated from Stone Pass. A display cannot promote itself by adding a field to a packet.
 
 | Mode | Entry | Runs |
 |---|---|---|
@@ -26,7 +28,7 @@ The [relay](../server/lg/relay.js) has one in-memory session per server. Only th
 | Controller | `/lg/controller.html#key=…` | Touch joystick, action buttons and keyboard |
 | Keyboard panel | `/lg/?role=display&screen=1&keyboard&play#key=…` | Visual replica with the controller credential and focused keyboard input |
 
-For local keyboard play, `npm run launch:lg -- 5 --keyboard` starts a separate headless Chrome instance rendering the browser master at reduced resolution. Five visible panels share one authorized input seat. Only the focused window sends keyboard heartbeats. Losing focus releases keys, and a late release from the previous window cannot cancel new movement. Regular displays remain read-only. The separate phone controller is unavailable while the keyboard panels hold its seat. The visible operator instructions below apply to the standard launch mode.
+For local keyboard play, `npm run launch:lg -- 5 --keyboard` starts a separate headless Chrome master. Stone Pass skips 3D drawing and skeletal posing on this background instance. Five visible panels share one authorized input seat. Only the focused window sends keyboard heartbeats. Losing focus releases keys, and a late release from the previous window cannot cancel new movement. Regular displays remain read-only. The separate phone controller is unavailable while the keyboard panels hold its seat. The visible operator instructions below apply to the standard launch mode.
 
 [Boot](../godot/boot.gd) selects the Web page's requested scene from a local list. The original `/godot/` and `/crossing/` pages still request their own scenes. All routes share one pinned export. The file name `aquarium` is retained for existing launch scripts.
 
@@ -75,7 +77,7 @@ sequenceDiagram
 
 [Terrain](../godot/pass/terrain.gd) creates static walls and gates, a NavigationRegion3D with explicit convex polygons around the central obstacle and clearance for the capsules, and collision shapes. Agents refresh their target every 180 ms. Movable crates use rigid-body collisions and impulses. A heavy strike destroys them. Dynamic crates are outside the static navigation mesh calculation and can temporarily obstruct actors.
 
-[Knight](../godot/pass/knight.gd) attaches rigid armor parts to Skeleton3D shoulders. AnimationPlayer tracks drive the weapon and shield. A continuous locomotion weight blends leg, torso and cape movement procedurally. The display samples the published clip cursor and movement parameters. Death poses remain visible before despawning. The replica never instantiates the authority's AI, navigation, hit areas or rigid bodies. Sparks use a pooled MultiMesh and an authoritative game time.
+[Knight](../godot/pass/knight.gd) instantiates imported skinned models, equips bone sockets and blends imported AnimationPlayer clips through a manually sampled AnimationTree. The display samples the published action, cursor, movement parameters and reaction state. First-person equipment uses the same action clock. Death poses remain visible before despawning. The replica never instantiates the authority's AI, navigation, hit areas or rigid bodies. Sparks use a pooled MultiMesh and authoritative game time.
 
 ## Integrating another game
 
@@ -141,6 +143,6 @@ The example above assumes game-defined boat factories, a local field schema and 
 
 [Projection](../godot/addons/liquid_galaxy/projection.gd) is the original off-axis camera math, shared through the legacy rig_camera entry point. For near distance 1 and vertical FOV 75°, half-height is tan(37.5°). The panel width at that distance is twice the half-height times panel aspect. Tile i starts at (i − 1 − N/2) times this width. Adjacent tiles share a boundary and Camera3D.set_frustum receives the tile height and center. The default model assumes coplanar equal-size panels with zero bezel and common orientation. Bezel offsets and rotations would require measured panel corners and a view transform per panel. Those corrections are unvalidated.
 
-The [fortress and materials](../godot/crossing/visuals.gd), [fighter geometry](../godot/crossing/fighter.gd), [batched mesh utility](../godot/crossing/mesh_batch.gd), and existing combat effects bank come from this repository. The original ImageGen gorge backdrop is credited in [the original art notes](last-crossing.md#art-and-audio). New geometry, rigging and animation tracks are authored in GDScript. No external character packs, native addons, music or new binary sound files are required. The existing two directional lights use no dynamic shadow maps. The small ground shadows are meshes.
+The [Phase 3 fortress](../godot/pass/art/fortress.gd) batches imported modular meshes and applies a baked receiver texture, local material shaders and preset-dependent lighting. High enables directional shadows. The [original art notes](last-crossing.md#art-and-audio) cover the existing gorge backdrop. The [asset ledger](phase-3-assets.md) records the imported character packs, modular scenery, typography and original Ogg audio. These resources ship in the Web package.
 
-See [verification and benchmarks](full-godot-results.md) for measured limits and remaining validation.
+See [current measurements](phase-3-results.md) and [Phase 2 measurements](full-godot-results.md) for tested limits and remaining validation.
