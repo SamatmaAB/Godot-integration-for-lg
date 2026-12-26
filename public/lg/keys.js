@@ -65,4 +65,9 @@ export function panelKeys(link, canvas) {
     if (document.hidden || !document.hasFocus()) release();
     else send();
   }, 40);
+  // A Godot menu button shares the focused keyboard seat and preserves held input.
+  return (action) => {
+    if (document.hidden || !document.hasFocus() || !Object.values(map).includes(action)) return;
+    send([action]);
+  };
 }

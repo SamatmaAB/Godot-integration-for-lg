@@ -17,7 +17,7 @@ export function fitPanel(canvas, rig, scale = 1, desktopTile = false, framed = f
     const flush =
       framed &&
       Math.abs(innerWidth - rig.screenWidth) <= 4 &&
-      Math.abs(innerHeight - rig.screenHeight) <= 12;
+      Math.abs(innerHeight - rig.screenHeight) <= 22;
     const width = flush ? innerWidth : rig.screenWidth * fit;
     const height = flush ? innerHeight : rig.screenHeight * fit;
     canvas.style.width = width + 'px';

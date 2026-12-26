@@ -173,3 +173,7 @@ The default projection helper computes bounds at distance 1, then scales both he
 | Persistent saves or failover | Add explicit game serialization and restoration. A display frame omits private simulation data |
 | Several independent campaigns | Run independent host processes or design per-session rooms and state. The existing relay has a single authority per host |
 | Install on a physical cluster | Supply the deployment, browser start, orientation, host accessibility and calibration layer for that installation |
+
+## Godot buttons in keyboard panels
+
+A display launched with play credentials exposes `lg.bridge.keyboardPanel`. When true, a Godot button can call `lg.bridge.pressAction("confirm")` with a mapped action name. The focused panel forwards one press through the normal input channel, preserving its held keys and movement. Keep the decision on the master and wait for the authoritative state before dismissing the menu. The method is null on spectator displays, controllers using their own page, standalone and master views.

@@ -36,7 +36,9 @@ npm run launch:lg -- 3 --keyboard
 
 On Windows, keyboard mode uses the primary work area and a separate Chrome profile. It measures the app windows and crops out their frames. With a 1920 × 1008 work area, five tiles are 384 × 1008 each. Use Alt+F4 to close a focused panel. To retain conventional title bars, append --windowed after --keyboard. Windows then aligns the visible frames once, ignoring the invisible resize handles. You can drag and resize each view independently. Standard borders remain visible. Substantial changes to one window’s shape will add padding to preserve its camera slice. Other platforms use standard windows.
 
-For five or more managed Windows views, the launcher requests 75% render resolution and the low graphics preset. This reduces the pixel count by about 44% without shrinking the windows. Focus a view and use V to cycle its resolution or G for graphics quality. This preset leaves direct browser URLs and smaller sessions unchanged.
+For three or more managed Windows views, the launcher requests 75% render resolution. Five or more also use Low. This reduces the pixel count by about 44% without shrinking the windows. Focus a view and use V to cycle its resolution or G for graphics quality. This preset leaves direct browser URLs and smaller sessions unchanged.
+
+Managed Windows keyboard launches use 55 ms of buffering over localhost. Set LG_DELAY to override it, for example to 85 if frames arrive late. The server default for other launches remains 85 ms.
 
 The launcher starts a server, a separate headless Chrome master and three visible views. Keep all views at equal aspect ratios. Click one and press Enter. Click another and pause with Escape. Reload one view. Its motion should remain paused until you resume. A blank far panel can be correct when the prism is outside its slice. Stop the run, close the test windows, then try five.
 

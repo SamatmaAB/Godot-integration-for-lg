@@ -49,6 +49,11 @@ describe('shared panel geometry', () => {
       fitPanel(framed, { screenWidth: 384, screenHeight: 954 }, 0.75, false, true);
       expect(framed.style).toEqual({ width: '382px', height: '955px' });
       expect([framed.width, framed.height]).toEqual([288, 716]);
+      vi.stubGlobal('innerWidth', 380);
+      vi.stubGlobal('innerHeight', 975);
+      resize();
+      expect(framed.style).toEqual({ width: '380px', height: '975px' });
+      vi.stubGlobal('innerHeight', 955);
       vi.stubGlobal('innerWidth', 600);
       resize();
       expect(parseFloat(framed.style.width)).toBeCloseTo((384 * 955) / 954);

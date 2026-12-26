@@ -37,6 +37,8 @@ const server = spawn(process.execPath, ['server/index.js', String(port)], {
   env: {
     ...process.env,
     SCREENS: String(count),
+    // Loopback desktop views need less jitter buffering than remote panels.
+    ...(layout ? { LG_DELAY: process.env.LG_DELAY ?? '55' } : {}),
     ...(keyboard ? { SCREEN_WIDTH: String(width), SCREEN_HEIGHT: String(height) } : {}),
     LG_MASTER_KEY: master,
     LG_CONTROLLER_KEY: controller
@@ -123,7 +125,8 @@ try {
       open(
         '?role=display&keyboard&play&' +
           (layout ? (framed ? 'framed&' : 'tile&') : '') +
-          (layout && count >= 5 ? 'scale=0.75&quality=low&' : '') +
+          (layout && count >= 3 ? 'scale=0.75&' : '') +
+          (layout && count >= 5 ? 'quality=low&' : '') +
           'screen=' +
           (i + 1) +
           '#key=' +
