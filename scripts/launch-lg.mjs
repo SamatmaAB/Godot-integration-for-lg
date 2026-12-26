@@ -20,9 +20,10 @@ const requested = process.env.PANEL_WIDTH ? Number(process.env.PANEL_WIDTH) : un
 if (requested !== undefined && (!Number.isSafeInteger(requested) || requested <= 0))
   throw Error('Invalid PANEL_WIDTH');
 let layout;
-if (keyboard && process.platform === 'win32' && !process.argv.includes('--windowed')) {
+const framed = process.argv.includes('--windowed');
+if (keyboard && process.platform === 'win32') {
   try {
-    layout = desktopLayout(count, requested);
+    layout = desktopLayout(count, requested, undefined, framed);
   } catch (error) {
     console.warn('Desktop sizing unavailable. Using framed panels.', error.message);
   }
@@ -121,15 +122,16 @@ try {
     for (let i = 0; i < count; i++) {
       open(
         '?role=display&keyboard&play&' +
-          (layout ? 'tile&' : '') +
+          (layout ? (framed ? 'framed&' : 'tile&') : '') +
+          (layout && count >= 5 ? 'scale=0.75&quality=low&' : '') +
           'screen=' +
           (i + 1) +
           '#key=' +
           controller,
         i * width - 7,
         0,
-        layout ? Math.max(440, width + 48) : width + 14,
-        layout ? height + 120 : height + 48
+        layout ? (framed ? width + 16 : Math.max(440, width + 48)) : width + 14,
+        layout ? height + (framed ? 62 : 120) : height + 48
       );
       if (i === 0) await delay(1000);
     }
@@ -137,7 +139,10 @@ try {
       try {
         console.log(alignDesktop(desktopOwner, layout));
       } catch (error) {
-        console.warn('Could not finish desktop alignment. Try --windowed.', error.message);
+        console.warn(
+          'Could not finish desktop alignment. Check the visible windows.',
+          error.message
+        );
       }
     }
   } else {

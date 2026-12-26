@@ -13,6 +13,7 @@ public static class TileWindows {
   [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
   [DllImport("user32.dll")] public static extern bool SystemParametersInfo(int action,int param,out Rect area,int flags);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,out Rect rect);
+  [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h,int attribute,out Rect rect,int size);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,uint flags);
   [DllImport("user32.dll")] public static extern int SetWindowRgn(IntPtr h,IntPtr region,bool redraw);
   [DllImport("gdi32.dll")] public static extern IntPtr CreateRectRgn(int x,int y,int right,int bottom);
@@ -67,6 +68,20 @@ do {
     $ow = $r.right-$r.left
     $oh = $r.bottom-$r.top
     if ($cw -gt $ow -or $ch -gt $oh -or $cw -le 0 -or $ch -le 0) {continue}
+    if ($request.framed) {
+      # Only the visible frame occupies a slot. Chrome also reserves invisible
+      # resize handles outside it. Position once, then leave the window alone.
+      $frame = New-Object TileWindows+Rect
+      if ([TileWindows]::DwmGetWindowAttribute($hwnd,9,[ref]$frame,16) -ne 0) {$frame=$r}
+      $x = $x0+$i*$w-($frame.left-$r.left)
+      $y = $a.top-($frame.top-$r.top)
+      $width = $w+$ow-($frame.right-$frame.left)
+      $height = $a.bottom-$a.top+$oh-($frame.bottom-$frame.top)
+      if ([TileWindows]::SetWindowPos($hwnd,[IntPtr]::Zero,$x,$y,$width,$height,20)) {
+        $seen[$i]=$hwnd
+      }
+      continue
+    }
     # Extra room avoids Chromium's minimum window width and rounded corners.
     if ($cw -lt $w+16 -or $ch -lt $h+16) {
       [void][TileWindows]::SetWindowPos($hwnd,[IntPtr]::Zero,$r.left,$r.top,($ow+[Math]::Max(0,$w+16-$cw)),($oh+[Math]::Max(0,$h+16-$ch)),20)
@@ -105,12 +120,19 @@ function invoke(request = null) {
   return result.stdout.trim();
 }
 
-export function desktopLayout(count, requestedWidth, area = invoke().split(',').map(Number)) {
-  const [available, height] = area;
+export function desktopLayout(
+  count,
+  requestedWidth,
+  area = invoke().split(',').map(Number),
+  framed = false
+) {
+  const [available, usable] = area;
+  // Reserve room for the Chrome app title bar in the shared projection.
+  const height = framed ? usable - 54 : usable;
   const width = Math.min(Math.floor(available / count), requestedWidth ?? available);
   if (![width, height].every((n) => Number.isSafeInteger(n) && n > 0))
     throw Error('Invalid desktop dimensions');
-  return { width, height, count };
+  return { width, height, count, ...(framed ? { framed: true } : {}) };
 }
 
 export function alignDesktop(owner, layout) {

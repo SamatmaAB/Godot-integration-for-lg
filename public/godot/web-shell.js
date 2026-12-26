@@ -3,7 +3,7 @@
  * @param {HTMLCanvasElement} canvas
  * @param {{screenWidth: number, screenHeight: number}} rig
  */
-export function fitPanel(canvas, rig, scale = 1, desktopTile = false) {
+export function fitPanel(canvas, rig, scale = 1, desktopTile = false, framed = false) {
   canvas.width = Math.max(1, Math.round(rig.screenWidth * scale));
   canvas.height = Math.max(1, Math.round(rig.screenHeight * scale));
   function resize() {
@@ -12,8 +12,22 @@ export function fitPanel(canvas, rig, scale = 1, desktopTile = false) {
       innerHeight / rig.screenHeight,
       desktopTile ? 1 : Infinity
     );
-    canvas.style.width = `${rig.screenWidth * fit}px`;
-    canvas.style.height = `${rig.screenHeight * fit}px`;
+    // Absorb small frame metric differences without letterboxing a full row.
+    // A manual resize still fits the shared camera aspect ratio.
+    const flush =
+      framed &&
+      Math.abs(innerWidth - rig.screenWidth) <= 4 &&
+      Math.abs(innerHeight - rig.screenHeight) <= 12;
+    const width = flush ? innerWidth : rig.screenWidth * fit;
+    const height = flush ? innerHeight : rig.screenHeight * fit;
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    if (desktopTile) {
+      // Match the integer offset used by the native clip even with odd gutters.
+      canvas.style.position = 'fixed';
+      canvas.style.left = Math.floor((innerWidth - width) / 2) + 'px';
+      canvas.style.top = Math.floor((innerHeight - height) / 2) + 'px';
+    }
   }
   addEventListener('resize', resize);
   resize();

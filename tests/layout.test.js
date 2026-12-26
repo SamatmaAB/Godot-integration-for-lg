@@ -9,6 +9,12 @@ describe('shared panel geometry', () => {
       height: 1008,
       count: 5
     });
+    expect(desktopLayout(5, undefined, [1920, 1008], true)).toEqual({
+      width: 384,
+      height: 954,
+      count: 5,
+      framed: true
+    });
     expect(desktopLayout(5, 500, [1919, 1000]).width).toBe(383);
     expect(desktopLayout(5, 300, [1920, 1000]).width).toBe(300);
     expect(() => desktopLayout(5, 0, [1920, 1000])).toThrow();
@@ -20,18 +26,33 @@ describe('shared panel geometry', () => {
     vi.stubGlobal('addEventListener', (_, cb) => {
       resize = cb;
     });
-    vi.stubGlobal('innerWidth', 450);
+    vi.stubGlobal('innerWidth', 451);
     vi.stubGlobal('innerHeight', 1100);
     try {
       const canvas = /** @type {HTMLCanvasElement} */ ({ style: {}, width: 0, height: 0 });
       const density = fitPanel(canvas, { screenWidth: 384, screenHeight: 1008 }, 1, true);
-      expect(canvas.style).toEqual({ width: '384px', height: '1008px' });
+      expect(canvas.style).toMatchObject({
+        width: '384px',
+        height: '1008px',
+        left: '33px',
+        top: '46px'
+      });
       vi.stubGlobal('innerWidth', 300);
       resize();
-      expect(canvas.style).toEqual({ width: '300px', height: '787.5px' });
+      expect(canvas.style).toMatchObject({ width: '300px', height: '787.5px' });
       density(0.5);
       expect([canvas.width, canvas.height]).toEqual([192, 504]);
       expect(canvas.style.width).toBe('300px');
+      const framed = /** @type {HTMLCanvasElement} */ ({ style: {} });
+      vi.stubGlobal('innerWidth', 382);
+      vi.stubGlobal('innerHeight', 955);
+      fitPanel(framed, { screenWidth: 384, screenHeight: 954 }, 0.75, false, true);
+      expect(framed.style).toEqual({ width: '382px', height: '955px' });
+      expect([framed.width, framed.height]).toEqual([288, 716]);
+      vi.stubGlobal('innerWidth', 600);
+      resize();
+      expect(parseFloat(framed.style.width)).toBeCloseTo((384 * 955) / 954);
+      expect(framed.style.position).toBeUndefined();
     } finally {
       vi.unstubAllGlobals();
     }
