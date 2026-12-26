@@ -27,6 +27,12 @@ Run browser suites sequentially. Each five-display test starts at least six WebA
 
 A successful run writes orbit-N.png under .local-godot/browser unless GODOT_TEST_OUTPUT overrides it. Do not commit profiles or raw URLs. The browser test uses Chrome's debugging protocol on a temporary profile and a private local test host.
 
+## Window geometry regression
+
+The Orbit browser test gives the displays different widths (390, 398, 450, 368 and 306 CSS pixels) and a different fourth height. It checks that the canvas still fits one common panel shape, tests focus transfer and reloads a paused view. The engine suite checks each left and right edge against the original world bounds in both camera modes, including unequal backing buffers. A stationary prop may straddle a join. It must never repeat on both sides of it.
+
+For a manual Windows check, start five keyboard windows, verify their top edges and bottoms line up and switch focus between the outermost panels. The Windows helper targets only the launcher’s private browser process. A missing helper or unsupported window manager may leave frames visible. Use --windowed to opt out and align the framed windows manually. A manually resized window may show bars, but it must not gain any of the neighbouring field of view.
+
 ## Rehearse a consumer update
 
 Generate a new project into an absent folder, run npm run sdk:check there, then run the installer from the same SDK revision against the new directory. The lock should be unchanged. Change a game-owned file such as application.js and confirm the installer keeps it. In a throwaway copy edit a locked file and verify both commands reject it. Keep intended application customization out of the shared runtime.

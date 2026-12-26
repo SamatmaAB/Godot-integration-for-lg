@@ -20,7 +20,7 @@ The game keeps a **vendored source snapshot**. Git tracks the actual runtime fil
 | public/godot Web loader and geometry, public/common timeline | public/lg/index.html, controller.html, style.css, keyboard.js and application.js |
 | public/lg/app.js, transport.js, keys.js and controller.js | The title, quality storage key, keyboard mapping and heldActions in application.js |
 | server/index.js and server/lg | package.json, lockfile, application docs and any separate services |
-| scripts/build-godot.mjs, launch-lg.mjs and check-sdk.mjs | Browser scenarios, engine test runner, CI and release configuration |
+| scripts/build-godot.mjs, launch-lg.mjs, desktop-layout.mjs and check-sdk.mjs | Browser scenarios, engine test runner, CI and release configuration |
 
 For an existing Godot project, generate a sibling starter first. Merge your game source into its godot directory or copy the starter's application-owned files into a clean working branch. Preserve scene resource paths and review dependencies. A runtime-only update cannot create your game's browser HTML or implement its gameplay. Never copy the editor cache.
 
@@ -31,6 +31,10 @@ For an existing Godot project, generate a sibling starter first. Merge your game
 3. From the SDK root run `npm run sdk:install -- ../the-last-crossing-lg`. The checker refuses changed locked files and differing unowned files. If a file was removed upstream, review its use and migrate it explicitly on a branch. The installer does not delete obsolete files.
 4. In the consumer inspect git diff, including sdk.lock.json and the revision. Compare Node dependencies and the Web preset manually. Run npm ci, npm run sdk:check, npm test, npm run build:godot, npm run test:engine and npm run test:browser -- 5. Include your own gameplay checks. Update and commit the runtime files and manifest together.
 5. To roll back, revert the upgrade commit, reinstall from the matching lockfile and rebuild the Web export. Reload the master and all displays together. A new master session loses transient game state.
+
+## Updating from the original split
+
+Update the game using sdk:install. The runtime now includes the desktop layout helper. Rebuild Godot and refresh all clients together. Old fit=window links keep the host aspect ratio. The server and protocol still use the same layout fields. No snapshot migration is needed.
 
 ## Moving from the combined repository
 

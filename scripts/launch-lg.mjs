@@ -1,3 +1,4 @@
+import { alignDesktop, desktopLayout } from './desktop-layout.mjs';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync } from 'node:fs';
@@ -15,12 +16,27 @@ const chrome =
     : 'chromium');
 if (!existsSync('public/godot/build/game.wasm')) throw Error('Run npm run build:godot first');
 if (!Number.isInteger(count) || count < 1 || count > 12) throw Error('Choose 1 to 12 screens');
+const requested = process.env.PANEL_WIDTH ? Number(process.env.PANEL_WIDTH) : undefined;
+if (requested !== undefined && (!Number.isSafeInteger(requested) || requested <= 0))
+  throw Error('Invalid PANEL_WIDTH');
+let layout;
+if (keyboard && process.platform === 'win32' && !process.argv.includes('--windowed')) {
+  try {
+    layout = desktopLayout(count, requested);
+  } catch (error) {
+    console.warn('Desktop sizing unavailable. Using framed panels.', error.message);
+  }
+}
+const width = layout?.width ?? requested ?? (keyboard ? Math.floor(1280 / count) : 320);
+const height = layout?.height ?? 620;
+const desktopProfile = layout ? mkdtempSync(join(tmpdir(), 'lg-panels-')) : null;
 const master = randomUUID(),
   controller = randomUUID();
 const server = spawn(process.execPath, ['server/index.js', String(port)], {
   env: {
     ...process.env,
     SCREENS: String(count),
+    ...(keyboard ? { SCREEN_WIDTH: String(width), SCREEN_HEIGHT: String(height) } : {}),
     LG_MASTER_KEY: master,
     LG_CONTROLLER_KEY: controller
   },
@@ -48,11 +64,22 @@ try {
     if (listening) break;
     if (i === 59) throw Error('Server startup timeout');
   }
-  const width = Number(process.env.PANEL_WIDTH ?? (keyboard ? Math.floor(1280 / count) : 320));
+  let desktopOwner;
   function open(path, x, y, w, h) {
     const child = spawn(
       chrome,
       [
+        ...(desktopProfile
+          ? [
+              '--user-data-dir=' + desktopProfile,
+              '--no-first-run',
+              '--no-default-browser-check',
+              '--force-device-scale-factor=1',
+              '--disable-background-timer-throttling',
+              '--disable-renderer-backgrounding',
+              '--disable-backgrounding-occluded-windows'
+            ]
+          : []),
         '--new-window',
         '--window-position=' + x + ',' + y,
         '--window-size=' + w + ',' + h,
@@ -64,6 +91,7 @@ try {
       console.error('Set CHROME_BIN', error.message);
       stop();
     });
+    desktopOwner ??= child.pid;
     child.unref();
   }
   if (keyboard) {
@@ -92,13 +120,25 @@ try {
     });
     for (let i = 0; i < count; i++) {
       open(
-        '?role=display&fit=window&keyboard&play&screen=' + (i + 1) + '#key=' + controller,
+        '?role=display&keyboard&play&' +
+          (layout ? 'tile&' : '') +
+          'screen=' +
+          (i + 1) +
+          '#key=' +
+          controller,
         i * width - 7,
         0,
-        width + 14,
-        668
+        layout ? Math.max(440, width + 48) : width + 14,
+        layout ? height + 120 : height + 48
       );
       if (i === 0) await delay(1000);
+    }
+    if (layout && desktopOwner) {
+      try {
+        console.log(alignDesktop(desktopOwner, layout));
+      } catch (error) {
+        console.warn('Could not finish desktop alignment. Try --windowed.', error.message);
+      }
     }
   } else {
     open('?role=master#key=' + master, 0, 0, 320, 320);

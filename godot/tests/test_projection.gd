@@ -44,6 +44,21 @@ func _run() -> void:
 			_check(is_equal_approx(hand_left.x/hand_left.w,-1.) and is_equal_approx(hand_right.x/hand_right.w,1.),"first person panel edges")
 			checked += 1
 
+	# Reproduce a 5-window row with a wider centre, including a resized panel.
+	for near_value in [1.0, .065]:
+		var widths := [390, 398, 450, 368, 306]
+		for i in widths.size():
+			viewport.size = Vector2i(widths[i], 945 if i == 3 else 950)
+			var rig := {"screenWidth":384,"screenHeight":1008,"worldHeight":1008,
+				"worldWidth":1920,"screenId":i+1}
+			RigCamera.configure(camera, rig, near_value)
+			var tile := RigCamera.tile_bounds(rig)
+			var projection := camera.get_camera_projection()
+			for sign_x in [-1, 1]:
+				var edge := tile.position.x if sign_x < 0 else tile.end.x
+				var p := projection * Vector4(edge * 3.0, 0, -3.0, 1)
+				_check(is_equal_approx(p.x / p.w, float(sign_x)), "unequal window seam")
+	viewport.size = Vector2i(1080,1920)
 	RigCamera.apply_pose(camera, 1920.0, {"x": 500.0, "y": -50.0}, 2.5)
 	_check((-camera.global_basis.z).is_equal_approx(-camera.global_position.normalized()),
 		"look-at uses the complete camera position")

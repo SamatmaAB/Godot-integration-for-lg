@@ -14,7 +14,7 @@ export async function testLG({ keys, open, screens, output, until, delay }) {
     const displays = [];
     for (let id = 1; id <= screens; id++) {
       const p = await add(
-        '/lg/?role=display&keyboard&play&debug&scale=0.25&screen=' +
+        '/lg/?role=display&fit=window&keyboard&play&debug&scale=0.25&screen=' +
           id +
           '#key=' +
           keys.LG_CONTROLLER_KEY
@@ -24,6 +24,28 @@ export async function testLG({ keys, open, screens, output, until, delay }) {
     }
     const outer = displays.at(-1);
     const middle = displays[Math.floor(screens / 2)];
+    for (const [i, panel] of displays.entries()) {
+      const width = [390, 398, 450, 368, 306][i % 5];
+      await panel.send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: i === 3 ? 945 : 950,
+        deviceScaleFactor: 1,
+        mobile: false
+      });
+    }
+    await until(
+      async () =>
+        (
+          await Promise.all(
+            displays.map((panel) =>
+              panel.eval(
+                "(() => {const c=document.querySelector('canvas'),r=c.getBoundingClientRect(); return c.width===270 && c.height===480 && Math.abs(r.width/r.height-9/16)<0.0001 && r.width<=innerWidth+0.1 && r.height<=innerHeight+0.1})()"
+              )
+            )
+          )
+        ).every(Boolean),
+      'shared projection after different window resizes'
+    );
     const previous = await sample(outer);
     await until(async () => Math.abs((await sample(outer)).x - previous.x) > 0.15, 'moving prism');
     const press = async (p, code) => {

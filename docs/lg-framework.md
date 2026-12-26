@@ -117,7 +117,7 @@ In the RPG, G, V and M are handled by the browser shell. They change the active 
 
 | Method | Where and when | Effect |
 | --- | --- | --- |
-| `register_camera(view, replica_root)` | All roles during setup | Records transform source and attachment parent. Configures display projection and observes resize in fitted mode |
+| `register_camera(view, replica_root)` | All roles during setup | Records transform source and attachment parent. Configures display projection and recomputes near-plane height if the backing buffer changes |
 | `register_prefab(id, factory, fields, continuous, animation_path)` | All roles before registration or sampling | Maps a local ID to a no-argument visual factory and field schema. The last three arguments are optional |
 | `register_entity(id, prefab, node, body, animator)` | Authority once per live ID | Captures a node's global pose and fields. Optional body supplies velocity. Optional animator supplies ordinary clip state. Registers removal on tree exit |
 | `begin_scene(id)` | Authority at a discontinuity | Verifies the allowed ID, increments epoch, resets tick and event numbering, and clears pending cues. Does not instantiate a scene or clear live source registrations |
@@ -155,7 +155,7 @@ The default projection helper computes bounds at distance 1, then scales both he
 ### Canvas versus projection
 
 - Fixed panels preserve the configured aspect ratio and letterbox if necessary. Pixel cost is controlled by the backing-buffer scale.
-- Fitted panels use actual viewport size to derive a new world of `N × viewportWidth` by `viewportHeight`. Every window must calculate the same aspect ratio. Unequal title bars, browser zoom, OS scaling or different window shapes can break this assumption.
+- Every display uses the host tile bounds, including URLs with the old fit=window option. A resize changes the CSS presentation. The add-on derives frustum height from the shared tile width and actual buffer aspect, preserving both horizontal edges even if a fractional render scale rounds to odd pixels. Each near-plane distance scales both size and offset.
 - The `screens` query override adjusts the world width used by the local rig reader. To retile a running game, specify the same total count on every display and give each a unique, valid index. This does not create missing clients or update server configuration.
 - Stone Pass places the HUD on `ceil(N / 2)`. An odd count provides a physical centre screen. For an even count the lower-numbered middle screen owns the HUD.
 - World-space objects can straddle displays. Window-local controls and HTML notices cannot. For a curved installation, a shared plane and equal tile widths are inadequate without measured geometry.

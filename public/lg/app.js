@@ -13,7 +13,7 @@ const status = (message) => {
 };
 const role = params.get('role') ?? 'standalone';
 const scale = Number(params.get('scale') ?? 1);
-const fit = role !== 'display' || params.get('fit') === 'window';
+const fit = role !== 'display';
 async function start() {
   if (!['master', 'standalone', 'display'].includes(role) || ![0.25, 0.5, 1].includes(scale))
     throw Error('Invalid role or scale');
@@ -49,10 +49,12 @@ async function start() {
       panelKeys(link, canvas);
     }
   }
-  const resolutions = fit ? [0.5, 1, 1.5, 2] : [0.25, 0.5, 1];
+  const resolutions = fit || params.has('play') ? [0.5, 1, 1.5, 2] : [0.25, 0.5, 1];
   const defaultScale = fit ? Math.min(2, window.devicePixelRatio || 1) : 1;
   const density = params.has('scale') ? scale : defaultScale;
-  const resize = fit ? fitWindow(canvas, density) : fitPanel(canvas, rig, density);
+  const resize = fit
+    ? fitWindow(canvas, density)
+    : fitPanel(canvas, rig, density, params.has('tile'));
   const resolution = document.getElementById('resolution');
   let current = density;
   resolution.textContent = Math.round(current * 100) + '%';
@@ -107,7 +109,16 @@ async function start() {
   const engine = new Engine({ canvas, canvasResizePolicy: 0, executable });
   await engine.startGame();
   if (role === 'display' && params.has('keyboard')) document.querySelector('nav').hidden = true;
-  if (role === 'display') document.title = title + ' · ' + rig.screenId + ' / ' + rig.screens;
+  if (role === 'display') {
+    const name = title + ' · ' + rig.screenId + ' / ' + rig.screens;
+    const label = () => {
+      document.title = params.has('tile')
+        ? name + ' [' + innerWidth + 'x' + innerHeight + ']'
+        : name;
+    };
+    label();
+    if (params.has('tile')) addEventListener('resize', label);
+  }
   if (role === 'standalone') document.title = title;
   if (role === 'master' && params.has('keyboard')) {
     const { keyboardDesk } = await import('./keyboard.js');

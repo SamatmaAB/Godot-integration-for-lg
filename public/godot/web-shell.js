@@ -3,19 +3,23 @@
  * @param {HTMLCanvasElement} canvas
  * @param {{screenWidth: number, screenHeight: number}} rig
  */
-export function fitPanel(canvas, rig, scale = 1) {
-  canvas.width = Math.round(rig.screenWidth * scale);
-  canvas.height = Math.round(rig.screenHeight * scale);
+export function fitPanel(canvas, rig, scale = 1, desktopTile = false) {
+  canvas.width = Math.max(1, Math.round(rig.screenWidth * scale));
+  canvas.height = Math.max(1, Math.round(rig.screenHeight * scale));
   function resize() {
-    const fit = Math.min(innerWidth / rig.screenWidth, innerHeight / rig.screenHeight);
+    const fit = Math.min(
+      innerWidth / rig.screenWidth,
+      innerHeight / rig.screenHeight,
+      desktopTile ? 1 : Infinity
+    );
     canvas.style.width = `${rig.screenWidth * fit}px`;
     canvas.style.height = `${rig.screenHeight * fit}px`;
   }
   addEventListener('resize', resize);
   resize();
   return (factor) => {
-    canvas.width = Math.round(rig.screenWidth * factor);
-    canvas.height = Math.round(rig.screenHeight * factor);
+    canvas.width = Math.max(1, Math.round(rig.screenWidth * factor));
+    canvas.height = Math.max(1, Math.round(rig.screenHeight * factor));
   };
 }
 

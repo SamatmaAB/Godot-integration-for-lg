@@ -18,7 +18,6 @@ var debug := false
 var bridge: JavaScriptObject
 var camera: Camera3D
 var replicas := {}
-var _fit := false
 var clip_near := RigProjection.NEAR
 var _sources := {}
 var _schemas := {}
@@ -38,7 +37,6 @@ func _ready() -> void:
 		debug = config.debug
 		if role == "display":
 			rig = config.rig
-			_fit = config.fit
 	set_process(role == "display")
 
 
@@ -46,18 +44,13 @@ func register_camera(view: Camera3D, replica_root: Node3D) -> void:
 	camera = view
 	_root = replica_root
 	if role == "display":
-		if _fit:
+		if not get_viewport().size_changed.is_connected(_resize):
 			get_viewport().size_changed.connect(_resize)
 		_resize()
 
 
 func _resize() -> void:
-	var size := get_viewport().get_visible_rect().size
-	if _fit and size.x > 0 and size.y > 0:
-		rig.screenWidth = size.x
-		rig.screenHeight = size.y
-		rig.worldWidth = size.x * rig.screens
-		rig.worldHeight = size.y
+	# Backing resolution can change. The host's world and tile bounds never do.
 	RigProjection.configure(camera, rig, clip_near)
 
 

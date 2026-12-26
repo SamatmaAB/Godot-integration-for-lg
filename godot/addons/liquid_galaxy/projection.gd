@@ -16,10 +16,13 @@ static func tile_bounds(rig: Dictionary) -> Rect2:
 
 static func configure(camera: Camera3D, rig: Dictionary, clip_near := NEAR) -> void:
 	var tile := tile_bounds(rig)
+	# Lock horizontal rays even when a fractional backing scale rounds to odd pixels.
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	var viewport := camera.get_viewport().get_visible_rect().size
+	var height := tile.size.x * viewport.y / viewport.x if viewport.x > 0 and viewport.y > 0 else tile.size.y
 	# Keep every off-axis ray fixed as the near plane moves for close equipment.
 	var factor := clip_near / NEAR
-	camera.set_frustum(tile.size.y*factor, tile.get_center()*factor, clip_near, FAR)
+	camera.set_frustum(height*factor, tile.get_center()*factor, clip_near, FAR)
 
 
 static func apply_pose(camera: Camera3D, world_height: float, pose: Dictionary, zoom: float) -> void:

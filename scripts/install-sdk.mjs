@@ -29,7 +29,7 @@ if (git('status', '--porcelain', '--untracked-files=no'))
 const revision = git('rev-parse', 'HEAD');
 const tracked = git('ls-files').split(/\r?\n/);
 const runtime = tracked.filter((p) =>
-  /^(godot\/addons\/liquid_galaxy\/|server\/|public\/(common|godot)\/|public\/lg\/(app|transport|controller|keys)\.js$|scripts\/(launch-lg|build-godot|check-sdk)\.mjs$)/.test(
+  /^(godot\/addons\/liquid_galaxy\/|server\/|public\/(common|godot)\/|public\/lg\/(app|transport|controller|keys)\.js$|scripts\/(launch-lg|desktop-layout|build-godot|check-sdk)\.mjs$)/.test(
     p
   )
 );
