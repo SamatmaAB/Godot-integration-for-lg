@@ -110,17 +110,20 @@ async function start() {
   });
   canvas.addEventListener('webglcontextrestored', () => location.reload());
   const engine = new Engine({ canvas, canvasResizePolicy: 0, executable });
-  await engine.startGame();
   if (role === 'display' && params.has('keyboard')) document.querySelector('nav').hidden = true;
+  let label;
   if (role === 'display') {
     const name = title + ' · ' + rig.screenId + ' / ' + rig.screens;
     const managed = params.has('tile') || params.has('framed');
-    const label = () => {
+    label = () => {
       document.title = managed ? name + ' [' + innerWidth + 'x' + innerHeight + ']' : name;
     };
     label();
     if (managed) addEventListener('resize', label);
   }
+  // Align the windows before heavy first-use shader work blocks the page.
+  await engine.startGame();
+  label?.();
   if (role === 'standalone') document.title = title;
   if (role === 'master' && params.has('keyboard')) {
     const { keyboardDesk } = await import('./keyboard.js');

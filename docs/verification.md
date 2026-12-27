@@ -1,5 +1,9 @@
 # Verification and troubleshooting
 
+## Desktop readiness
+
+The managed launcher asks Windows to align the panel frames before Godot begins rendering. It allows 120 seconds for titles and dimensions to appear. A window title alone does not prove that the first game frame has arrived. The browser tests wait for metrics from each display, with up to 90 seconds for a single script evaluation on a cold GPU and a 120-second startup check per display. Errors name the affected view and pending operation. These waits do not alter the server’s master timeout, input expiry or delivery of snapshots.
+
 ## Test from an isolated checkout
 
 Run commands from the package root. Use [the installation steps](quickstart.md). Keep interactive hosts and automation on different ports. The browser harness starts and stops its own relay and Chrome profile. No running game is required. The default test port is 43874. Set GODOT_TEST_PORT to change it.

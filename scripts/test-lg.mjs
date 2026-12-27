@@ -20,7 +20,7 @@ export async function testLG({ keys, open, screens, output, until, delay }) {
           keys.LG_CONTROLLER_KEY
       );
       displays.push(p);
-      await until(async () => (await sample(p))?.tick > 4, 'Orbit display ' + id);
+      await until(async () => (await sample(p))?.tick > 4, 'Orbit display ' + id, 120000);
     }
     const outer = displays.at(-1);
     const middle = displays[Math.floor(screens / 2)];

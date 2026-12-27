@@ -53,7 +53,7 @@ $count = [int]$request.count
 $x0 = $a.left + [Math]::Floor(($a.right-$a.left-$count*$w)/2)
 $y0 = $a.top + [Math]::Floor(($a.bottom-$a.top-$h)/2)
 $seen = @{}
-$deadline = [DateTime]::UtcNow.AddSeconds(55)
+$deadline = [DateTime]::UtcNow.AddSeconds(120)
 do {
   $panels = [TileWindows]::Panels($request.owner)
   foreach ($item in $panels.GetEnumerator()) {
@@ -111,7 +111,7 @@ function invoke(request = null) {
     ['-NoProfile', '-NonInteractive', '-Command', native],
     {
       windowsHide: true,
-      timeout: 65000,
+      timeout: 130000,
       encoding: 'utf8',
       env: { ...process.env, LG_TILE_REQUEST: request ? JSON.stringify(request) : '' }
     }

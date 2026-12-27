@@ -38,7 +38,7 @@ async function stop(child) {
   await stopped;
 }
 
-async function protocol(url) {
+async function protocol(url, label = 'browser') {
   const socket = new WebSocket(url);
   const pending = new Map();
   const listeners = new Map();
@@ -53,8 +53,9 @@ async function protocol(url) {
     if (error) request.reject(new Error(error.message));
     else request.resolve(result);
   });
-  socket.addEventListener('close', () => {
-    for (const request of pending.values()) request.reject(new Error('Browser connection closed'));
+  socket.addEventListener('close', ({ code }) => {
+    for (const request of pending.values())
+      request.reject(new Error(label + ' closed during ' + request.method + ' (' + code + ')'));
     pending.clear();
   });
   await new Promise((resolve, reject) => {
@@ -68,11 +69,15 @@ async function protocol(url) {
       return new Promise((resolve, reject) => {
         const id = ++next;
         if (socket.readyState !== WebSocket.OPEN) return reject(Error('Closed browser: ' + method));
-        const timer = setTimeout(() => {
-          pending.delete(id);
-          reject(Error('Browser timeout: ' + method));
-        }, 30000);
+        const timer = setTimeout(
+          () => {
+            pending.delete(id);
+            reject(Error(label + ' timed out during ' + method));
+          },
+          method === 'Runtime.evaluate' ? 90000 : 30000
+        );
         pending.set(id, {
+          method,
           resolve: (data) => {
             clearTimeout(timer);
             resolve(data);
@@ -120,7 +125,10 @@ async function openPage(browser, endpoint, path, preload = '') {
   });
   try {
     const targets = await (await fetch(endpoint + '/json/list')).json();
-    const tool = await protocol(targets.find(({ id }) => id === targetId).webSocketDebuggerUrl);
+    const tool = await protocol(
+      targets.find(({ id }) => id === targetId).webSocketDebuggerUrl,
+      screen ? 'display ' + screen : controller ? 'controller' : 'game'
+    );
     tool.on('Runtime.exceptionThrown', ({ exceptionDetails: e }) =>
       messages.add(`${path}: ${e.exception?.description || e.text}`)
     );

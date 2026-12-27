@@ -153,7 +153,7 @@ For snapshots at 5050 and 5080 ms the interpolation weight is `(5065 − 5050) /
 3. The timeline stores up to 48 ordered frames, drops duplicate ticks and rejects older epochs. A new relay session requires a new buffer. A new epoch clears the prior frame list.
 4. The presentation target is the maximum of the prior target and estimated server time minus delay. It never seeks backward simply because a clock correction arrived.
 5. Frames older than the chosen left sample are removed. Before the first due sample the transport returns empty text. With no right frame, or a gap exceeding 350 ms, the display holds the left pose. There is no speculative motion.
-6. The default helper constant of 220 ms in the shared timeline is used by other code. The LG relay explicitly supplies its own delay, normally **85 ms**, via identity. To tune this game change the host setting and restart the session.
+6. The default helper constant of 220 ms in the shared timeline is used by other code. The LG relay explicitly supplies its own delay, via identity. The server defaults to **85 ms**. Managed Windows keyboard sessions use **55 ms** for local play unless LG_DELAY is set. To tune this game change the host setting and restart the session.
 7. Display transport hands the sample pair and eligible events to the manager. The manager interpolates transforms, including short-path rotation, and only the declared numeric continuous properties. Global properties come from the left frame.
 
 ### Animation rules
